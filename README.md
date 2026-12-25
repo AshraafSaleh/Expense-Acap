@@ -37,8 +37,9 @@ Phones get a new version only when `sw.js` changes, so always build before you c
 | `js/backup.js` | Writes backup files, and checks one before it replaces anything |
 | `js/device.js` | Installing, files, updates and storage protection |
 | `js/views/`, `js/forms/` | Screens and pop-up forms |
+| `js/intro.js`, `css/intro.css` | The opening animation |
 | `js/app.js` | Connects all of the above |
-| `scripts/` | Builds `sw.js` from `sw.template.js` |
+| `scripts/` | Builds `sw.js` from `sw.template.js`, and draws the icons |
 
 Amounts are whole sen, never decimals. Typed text is added to the page as text, never as HTML, and the page's security policy allows only its own files.
 

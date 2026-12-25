@@ -1,9 +1,10 @@
 /** Keeps a full copy of the app on the phone, so it opens with no connection. */
-const VERSION = 'fa95fe4a2f0a';
+const VERSION = 'efeea7cf6ff4';
 const FILES = [
   "./",
   "manifest.webmanifest",
   "css/app.css",
+  "css/intro.css",
   "fonts/inter-latin-wght-normal.woff2",
   "fonts/spectral-latin-500-normal.woff2",
   "fonts/spectral-latin-600-normal.woff2",
@@ -11,6 +12,7 @@ const FILES = [
   "icons/icon-192.png",
   "icons/icon-512.png",
   "icons/maskable-512.png",
+  "icons/tab-96.png",
   "js/actions.js",
   "js/app.js",
   "js/backup.js",
@@ -24,6 +26,7 @@ const FILES = [
   "js/forms/month-form.js",
   "js/forms/setup-forms.js",
   "js/forms/sheet.js",
+  "js/intro.js",
   "js/log.js",
   "js/money.js",
   "js/state.js",

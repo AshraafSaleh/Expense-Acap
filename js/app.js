@@ -13,6 +13,7 @@ import { openEntryForm } from './forms/entry-form.js';
 import { createMonthForm } from './forms/month-form.js';
 import { openSplitForm, openTagForm } from './forms/setup-forms.js';
 import { ask } from './forms/sheet.js';
+import { endIntro, finishIntro, startIntro } from './intro.js';
 import { log, trackUncaughtErrors } from './log.js';
 import { currentMonth, isLatest, latestMonth, neighbourMonth, state } from './state.js';
 import { Store } from './store.js';
@@ -42,6 +43,7 @@ async function attempt(event, change) {
 }
 
 function reportReadFailure() {
+  endIntro();
   showNotice('Your saved data could not be opened. Close the app and open it again.');
 }
 
@@ -187,8 +189,10 @@ function render() {
   byId('add').disabled = !state.entriesReady;
   byId('month-older').disabled = !neighbourMonth(-1);
   byId('month-newer').disabled = !month || !neighbourMonth(1);
-  if (!month) renderFirstRun();
-  else if (state.entriesReady) renderViews(month);
+  if (month && !state.entriesReady) return; // Drawn as soon as the items are read.
+  if (month) renderViews(month);
+  else renderFirstRun();
+  finishIntro();
 }
 
 function receiveMonths(months) {
@@ -220,6 +224,7 @@ function bindControls() {
 
 async function start() {
   trackUncaughtErrors();
+  startIntro();
   bindControls();
   watchInstallPrompt(render);
   startOfflineSupport((apply) => showToast('A new version is ready.', { label: 'Update', run: apply }));

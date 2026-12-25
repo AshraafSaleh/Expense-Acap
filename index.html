@@ -9,11 +9,22 @@
 <meta name="description" content="A monthly budget that keeps its data on your phone">
 <meta name="theme-color" content="#157c7a">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/tab-96.png">
+<link rel="apple-touch-icon" href="icons/maskable-512.png">
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/intro.css">
 </head>
-<body>
+<body class="is-opening">
+
+<div id="intro" aria-hidden="true">
+  <div class="circle">
+    <svg class="drawn" viewBox="0 0 100 100">
+      <circle class="need" cx="50" cy="50" r="44" pathLength="100"/>
+      <circle class="want" cx="50" cy="50" r="44" pathLength="100"/>
+      <circle class="save" cx="50" cy="50" r="44" pathLength="100"/>
+    </svg>
+  </div>
+</div>
 
 <header class="hero">
   <div class="month-bar">
