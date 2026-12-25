@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Duit bulan</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="A monthly budget that keeps its data on your phone">
+<meta name="theme-color" content="#157c7a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="month-bar">
+    <button type="button" id="month-older" disabled class="round" aria-label="Older month">&#8249;</button>
+    <p id="month-name">Loading</p>
+    <button type="button" id="month-newer" disabled class="round" aria-label="Newer month">&#8250;</button>
+  </div>
+  <div id="summary"></div>
+</header>
+
+<main>
+  <p id="notice" class="notice" role="status" hidden></p>
+  <section id="view-home" data-view="home"></section>
+  <section id="view-fixed" data-view="fixed" hidden></section>
+  <section id="view-added" data-view="added" hidden>
+    <label class="search" for="added-search">Search added items
+      <input id="added-search" type="search" autocomplete="off" enterkeyhint="search">
+    </label>
+    <div id="added-list"></div>
+  </section>
+  <section id="view-setup" data-view="setup" hidden></section>
+</main>
+
+<nav aria-label="Main">
+  <button type="button" data-go="home" disabled><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg>Home</button>
+  <button type="button" data-go="fixed" disabled><svg viewBox="0 0 24 24"><path d="M5 6h14v14H5zM5 10h14M9 3v5M15 3v5"/></svg>Fixed</button>
+  <button type="button" id="add" disabled class="add" aria-label="Add an item"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button type="button" data-go="added" disabled><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg>Added</button>
+  <button type="button" data-go="setup" disabled><svg viewBox="0 0 24 24"><path d="M4 8h9M17 8h3M4 16h3M11 16h9M13 5.500v5M7 13.500v5"/></svg>Setup</button>
+</nav>
+
+<dialog id="entry-sheet" aria-labelledby="entry-title">
+  <form novalidate>
+    <button type="submit" class="default-submit" value="save" tabindex="-1" aria-hidden="true">Save</button>
+    <header class="sheet-head">
+      <h2 id="entry-title">Add item</h2>
+      <button type="button" class="quiet" data-close>Cancel</button>
+    </header>
+    <fieldset class="segments" id="entry-kinds">
+      <legend>Type</legend>
+      <label><input type="radio" name="kind" id="kind-added" value="added" checked><span>Added</span></label>
+      <label><input type="radio" name="kind" id="kind-fixed" value="fixed"><span>Fixed</span></label>
+      <label><input type="radio" name="kind" id="kind-income" value="income"><span>Money in</span></label>
+    </fieldset>
+    <label for="entry-amount">Amount (RM)</label>
+    <div class="amount-row">
+      <input id="entry-amount" name="amount" inputmode="decimal" autocomplete="off" placeholder="0.00" autofocus>
+      <button type="button" id="entry-plus" aria-label="Add another amount to this sum">+</button>
+    </div>
+    <div data-for="added">
+      <fieldset class="chips" id="entry-tags"><legend>Category</legend></fieldset>
+      <fieldset class="segments">
+        <legend>Take it from</legend>
+        <label><input type="radio" name="group" id="group-need" value="need" checked><span>Keperluan</span></label>
+        <label><input type="radio" name="group" id="group-want" value="want"><span>Kehendak</span></label>
+        <label><input type="radio" name="group" id="group-save" value="save"><span>Simpanan</span></label>
+      </fieldset>
+    </div>
+    <label for="entry-name" id="entry-name-label">Name</label>
+    <input id="entry-name" name="name" maxlength="60" autocomplete="off">
+    <div id="entry-suggestions" class="suggestions" data-for="added"></div>
+    <label for="entry-date">Date</label>
+    <input id="entry-date" name="date" type="date">
+    <div data-for="fixed">
+      <label class="check"><input type="checkbox" id="entry-paid" name="paid">Already paid</label>
+      <label class="check" id="entry-repeats-row"><input type="checkbox" id="entry-repeats" name="repeats">Repeat every month</label>
+    </div>
+    <p class="error" role="alert" hidden></p>
+    <div class="buttons dock">
+      <button type="submit" id="entry-again" value="again">Save, add next</button>
+      <button type="submit" id="entry-delete" class="danger" value="delete">Delete</button>
+      <button type="submit" id="entry-save" class="primary" value="save">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="month-sheet" aria-labelledby="month-title">
+  <form novalidate>
+    <h2 id="month-title">Start a new month</h2>
+    <label for="month-salary">Salary (RM)</label>
+    <input id="month-salary" name="salary" inputmode="decimal" autocomplete="off" placeholder="0.00" autofocus>
+    <label for="month-start">Salary date</label>
+    <input id="month-start" name="start" type="date">
+    <label class="check" id="month-carry-row"><input type="checkbox" id="month-carry" name="carry"><span id="month-carry-label"></span></label>
+    <p id="month-bills" class="hint"></p>
+    <p class="error" role="alert" hidden></p>
+    <div class="buttons">
+      <button type="submit" class="primary" value="save">Start month</button>
+      <button type="button" class="quiet" data-close>Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="split-sheet" aria-labelledby="split-title">
+  <form novalidate>
+    <h2 id="split-title">Split after fixed bills</h2>
+    <p class="hint">The three must add up to 100%.</p>
+    <label for="split-need">Keperluan (%)</label>
+    <input id="split-need" name="need" inputmode="numeric" autocomplete="off">
+    <label for="split-want">Kehendak (%)</label>
+    <input id="split-want" name="want" inputmode="numeric" autocomplete="off">
+    <label for="split-save">Simpanan (%)</label>
+    <input id="split-save" name="save" inputmode="numeric" autocomplete="off">
+    <p class="error" role="alert" hidden></p>
+    <div class="buttons">
+      <button type="submit" class="primary" value="save">Save</button>
+      <button type="button" class="quiet" data-close>Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="tag-sheet" aria-labelledby="tag-title">
+  <form novalidate>
+    <h2 id="tag-title">Category</h2>
+    <label for="tag-name">Name</label>
+    <input id="tag-name" name="name" maxlength="60" autocomplete="off">
+    <fieldset class="segments">
+      <legend>Usually taken from</legend>
+      <label><input type="radio" name="group" id="tag-need" value="need" checked><span>Keperluan</span></label>
+      <label><input type="radio" name="group" id="tag-want" value="want"><span>Kehendak</span></label>
+      <label><input type="radio" name="group" id="tag-save" value="save"><span>Simpanan</span></label>
+    </fieldset>
+    <label for="tag-limit">Monthly limit (RM), optional</label>
+    <input id="tag-limit" name="limit" inputmode="decimal" autocomplete="off" placeholder="No limit">
+    <p class="error" role="alert" hidden></p>
+    <div class="buttons">
+      <button type="submit" class="primary" value="save">Save</button>
+      <button type="submit" id="tag-delete" class="danger" value="delete">Delete</button>
+      <button type="button" class="quiet" data-close>Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="confirm-sheet" aria-labelledby="confirm-title">
+  <h2 id="confirm-title"></h2>
+  <p id="confirm-message"></p>
+  <div class="buttons" id="confirm-options"></div>
+</dialog>
+
+<input id="backup-file" type="file" accept=".json,application/json" aria-label="Backup file" hidden>
+<div id="toast" role="status" hidden></div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

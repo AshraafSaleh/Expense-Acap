@@ -1,0 +1,95 @@
+/** Budget rules. Pure functions only: no page access and no storage. */
+
+export const KIND = Object.freeze({ FIXED: 'fixed', ADDED: 'added', INCOME: 'income' });
+
+export const GROUPS = Object.freeze([
+  { id: 'need', name: 'Keperluan' },
+  { id: 'want', name: 'Kehendak' },
+  { id: 'save', name: 'Simpanan' },
+]);
+
+export const groupName = (id) => GROUPS.find((group) => group.id === id)?.name ?? '';
+
+export const DEFAULT_SPLIT = Object.freeze({ need: 50, want: 30, save: 20 });
+
+export const DEFAULT_TAGS = Object.freeze([
+  { id: 'food', name: 'Makanan', group: 'need', limit: 50_000 },
+  { id: 'fuel', name: 'Minyak', group: 'need', limit: 20_000 },
+  { id: 'moto', name: 'Moto', group: 'need', limit: null },
+  { id: 'self', name: 'Diri', group: 'need', limit: null },
+  { id: 'shop', name: 'Shopping', group: 'want', limit: null },
+  { id: 'game', name: 'Game', group: 'want', limit: null },
+  { id: 'apps', name: 'Apps', group: 'want', limit: null },
+  { id: 'wallet', name: 'E-wallet', group: 'want', limit: null },
+  { id: 'other', name: 'Lain-lain', group: 'need', limit: null },
+]);
+
+const total = (entries) => entries.reduce((sum, entry) => sum + entry.amount, 0);
+
+const ofKind = (entries, kind) => entries.filter((entry) => entry.kind === kind);
+
+/** Divides the pool by percentage. The last group takes the rounding, so the parts equal the pool. */
+function divide(pool, split) {
+  const need = Math.round((pool * split.need) / 100);
+  const want = Math.round((pool * split.want) / 100);
+  return { need, want, save: pool - need - want };
+}
+
+function summarizeTags(tags, added) {
+  return tags
+    .map((tag) => {
+      const spent = total(added.filter((entry) => entry.tagId === tag.id));
+      return { ...tag, spent, left: tag.limit === null ? null : tag.limit - spent };
+    })
+    .filter((tag) => tag.spent > 0 || tag.limit !== null)
+    .sort((a, b) => b.spent - a.spent);
+}
+
+/**
+ * Fixed bills come off all money in first, paid or not.
+ * What remains is the pool, which is split between the three groups and spent by added items.
+ */
+export function summarize(month, entries) {
+  const fixedEntries = ofKind(entries, KIND.FIXED);
+  const addedEntries = ofKind(entries, KIND.ADDED);
+
+  const income = total(ofKind(entries, KIND.INCOME));
+  const fixed = total(fixedEntries);
+  const added = total(addedEntries);
+  const pool = income - fixed;
+  const budgets = divide(pool, month.split);
+
+  const groups = GROUPS.map((group) => {
+    const spent = total(addedEntries.filter((entry) => entry.group === group.id));
+    const budget = budgets[group.id];
+    return { ...group, percent: month.split[group.id], budget, spent, left: budget - spent };
+  });
+
+  return {
+    income,
+    fixed,
+    added,
+    pool,
+    left: pool - added,
+    unpaid: total(fixedEntries.filter((entry) => !entry.paid)),
+    groups,
+    tags: summarizeTags(month.tags, addedEntries),
+  };
+}
+
+/**
+ * The circle, as shares of one turn. Each group's arc is as long as its budget,
+ * and "lit" is how much of that arc is still left to spend.
+ */
+export function circleArcs(groups) {
+  const budgets = groups.map((group) => Math.max(0, group.budget));
+  const whole = budgets.reduce((sum, budget) => sum + budget, 0);
+  let start = 0;
+  return groups.map((group, i) => {
+    const length = whole > 0 ? budgets[i] / whole : 0;
+    const leftShare = budgets[i] > 0 ? Math.min(1, Math.max(0, group.left / budgets[i])) : 0;
+    const arc = { id: group.id, start, length, lit: length * leftShare };
+    start += length;
+    return arc;
+  });
+}
