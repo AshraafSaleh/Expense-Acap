@@ -1,5 +1,5 @@
 /** Keeps a full copy of the app on the phone, so it opens with no connection. */
-const VERSION = 'e649e87da2a0';
+const VERSION = 'bc977ec679c4';
 const FILES = [
   "./",
   "manifest.webmanifest",
@@ -35,6 +35,7 @@ const FILES = [
   "js/lock.js",
   "js/log.js",
   "js/money.js",
+  "js/payday.js",
   "js/state.js",
   "js/store.js",
   "js/views/compare.js",

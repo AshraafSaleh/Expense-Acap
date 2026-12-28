@@ -1,7 +1,8 @@
 import { KIND, circleArcs, dailyAmount, groupName } from '../budget.js';
-import { daysBetween, formatDay, paydayOf, today } from '../dates.js';
+import { daysBetween, formatDay, formatWeekday, today } from '../dates.js';
 import { h, svg } from '../dom.js';
 import { formatNumber, formatRM } from '../money.js';
+import { paydayOf } from '../payday.js';
 import { block, meter, row } from './parts.js';
 
 const BACKUP_DUE_DAYS = 14;
@@ -69,7 +70,7 @@ function dailyCard(month, summary) {
   const daysLeft = daysBetween(today(), payday);
   if (month.end || daysLeft <= 0) return null;
   const amount = dailyAmount(summary, daysLeft);
-  const period = `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} until payday on ${formatDay(payday)}`;
+  const period = `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} until payday on ${formatWeekday(payday)}`;
   return h('div', { class: 'daily' },
     h('h2', {}, amount > 0 ? `${formatRM(amount)} a day` : 'Nothing left to spend'),
     h('p', {}, amount > 0 ? `Safe to spend for ${period}. Simpanan is not counted.` : `${period}. Only Simpanan is left, if anything.`));

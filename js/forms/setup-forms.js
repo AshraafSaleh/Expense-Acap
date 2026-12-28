@@ -1,9 +1,10 @@
 import { requireName } from '../actions.js';
 import { GROUPS } from '../budget.js';
-import { isIsoDay, paydayOf } from '../dates.js';
+import { formatWeekday, isIsoDay } from '../dates.js';
 import { byId } from '../dom.js';
 import { UserError } from '../errors.js';
 import { parseAmount, toInputText } from '../money.js';
+import { paydayOf, usualPayday } from '../payday.js';
 import { currentMonth, findTag, state } from '../state.js';
 import { put } from '../store.js';
 import { createSheet } from './sheet.js';
@@ -30,13 +31,17 @@ export const openSplitForm = createSheet('split', {
 
 export const openPaydayForm = createSheet('payday', {
   fill() {
-    byId('payday-date').value = paydayOf(currentMonth());
+    const month = currentMonth();
+    byId('payday-date').value = paydayOf(month);
+    byId('payday-usual').textContent = `Use the usual date, ${formatWeekday(usualPayday(month.start))}`;
+    byId('payday-usual').hidden = month.nextPayday === null || month.nextPayday === undefined;
   },
-  async submit(form) {
+  async submit(form, button) {
+    if (button === 'usual') return saveMonth({ nextPayday: null });
     const nextPayday = form.elements.date.value;
     if (!isIsoDay(nextPayday)) throw new UserError('Choose a date.', 'date');
     if (nextPayday <= currentMonth().start) throw new UserError('Choose a date after this month started.', 'date');
-    await saveMonth({ nextPayday });
+    return saveMonth({ nextPayday });
   },
 });
 

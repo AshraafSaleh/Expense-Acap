@@ -43,6 +43,7 @@ Phones get a new version only when `sw.js` changes, so always build before you c
 | `js/actions.js` | Changes that touch several records, each in one transaction |
 | `js/lock.js`, `js/fingerprint.js` | PIN rules, and the phone's fingerprint reader |
 | `js/app-lock.js`, `js/lock-screen.js` | When the app locks, and the screen that opens it |
+| `js/payday.js` | When the next salary comes |
 | `js/compare.js` | Spending month by month |
 | `js/backup.js` | Writes backup files, and checks one before it replaces anything |
 | `js/device.js` | Installing, files, updates and storage protection |

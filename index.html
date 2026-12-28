@@ -149,11 +149,13 @@
 <dialog id="payday-sheet" aria-labelledby="payday-title">
   <form novalidate>
     <h2 id="payday-title">Next payday</h2>
+    <p class="hint">Usually the 25th, or the last working day before it. Change it if your bank pays on another day.</p>
     <label for="payday-date">Date</label>
     <input id="payday-date" name="date" type="date">
     <p class="error" role="alert" hidden></p>
     <div class="buttons">
       <button type="submit" class="primary" value="save">Save</button>
+      <button type="submit" id="payday-usual" value="usual"></button>
       <button type="button" class="quiet" data-close>Cancel</button>
     </div>
   </form>

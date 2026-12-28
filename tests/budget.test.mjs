@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DEFAULT_SPLIT, DEFAULT_TAGS, circleArcs, dailyAmount, findSameBill, summarize } from '../js/budget.js';
 import { EVERYTHING, allTags, compareMonths } from '../js/compare.js';
-import { addDays, addMonth, clampToMonth, isIsoDay, paydayOf } from '../js/dates.js';
+import { addDays, clampToMonth, isIsoDay } from '../js/dates.js';
 import { toCsv } from '../js/export.js';
 import { parseAmount } from '../js/money.js';
 
@@ -72,12 +72,6 @@ test('months are compared newest first, per day, less money paid back', () => {
   assert.deepEqual([before.days, before.spent, before.perDay], [31, 31_000, 1_000]);
   assert.equal(compareMonths([older, month], items, EVERYTHING, '2030-01-14')[0].spent, 70_001);
   assert.equal(allTags([older, month])[0].name, 'Makanan');
-});
-
-test('payday is a month later unless it was chosen', () => {
-  assert.equal(addMonth('2030-01-31'), '2030-02-28');
-  assert.equal(addMonth('2029-12-25'), '2030-01-25');
-  assert.equal(paydayOf({ ...month, nextPayday: '2030-02-01' }), '2030-02-01');
 });
 
 test('the circle closes, and an overspent group has nothing lit', () => {

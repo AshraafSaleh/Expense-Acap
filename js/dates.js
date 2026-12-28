@@ -25,18 +25,8 @@ export function addDays(isoDay, days) {
   return toIsoDay(date);
 }
 
-/** The same day a month later, or that month's last day if it is shorter. */
-export function addMonth(isoDay) {
-  const date = toDate(isoDay);
-  const day = date.getDate();
-  date.setDate(1);
-  date.setMonth(date.getMonth() + 2, 0); // Day 0 is the last day of the month before.
-  date.setDate(Math.min(day, date.getDate()));
-  return toIsoDay(date);
-}
-
-/** The chosen next payday, or a month after the last one. */
-export const paydayOf = (month) => month.nextPayday ?? addMonth(month.start);
+/** 0 is Sunday and 6 is Saturday. */
+export const dayOfWeek = (isoDay) => toDate(isoDay).getDay();
 
 export const daysBetween = (from, to) => Math.round((toDate(to) - toDate(from)) / MS_PER_DAY);
 

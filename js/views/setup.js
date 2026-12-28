@@ -1,8 +1,9 @@
 import { groupName, GROUPS } from '../budget.js';
-import { formatDay, paydayOf } from '../dates.js';
+import { formatDay, formatWeekday } from '../dates.js';
 import { h } from '../dom.js';
 import { log } from '../log.js';
 import { formatNumber } from '../money.js';
+import { paydayOf } from '../payday.js';
 import { block, row } from './parts.js';
 
 const button = (label, onclick, className = null) => h('button', {
@@ -50,7 +51,7 @@ export function renderSetup(context) {
   const split = GROUPS.map((group) => `${group.name} ${month.split[group.id]}%`).join(', ');
   return [
     block('Budget month', null,
-      isLatest && h('ul', {}, row({ key: 'payday', title: 'Next payday', amount: formatDay(paydayOf(month)), onOpen: () => openPayday() })),
+      isLatest && h('ul', {}, row({ key: 'payday', title: 'Next payday', amount: formatWeekday(paydayOf(month)), onOpen: () => openPayday() })),
       h('div', { class: 'buttons' },
         button('Start a new month', startMonth),
         button('Delete this month', removeMonth, 'danger'))),
