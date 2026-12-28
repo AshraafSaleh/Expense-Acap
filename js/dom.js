@@ -23,20 +23,53 @@ export function svg(tag, attributes = {}, ...children) {
   return element;
 }
 
+/** Moves the focus to the element drawn with this data-key, if there is one. */
+export function focusKey(key) {
+  document.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
+}
+
+/** Drawing a screen again replaces its elements, so this gives the focus to the new copy. */
+export function keepFocus(draw) {
+  const key = document.activeElement?.dataset.key;
+  draw();
+  if (key) focusKey(key);
+}
+
 const TOAST_MS = 6000;
+const ACTION_TOAST_MS = 10_000; // Longer, so there is time to reach the button.
 let toastTimer;
+let stickyToast = null;
+
+function hideToast() {
+  clearTimeout(toastTimer);
+  byId('toast').hidePopover();
+}
+
+/** Shown as a popover, because only that can appear above an open form. */
+function drawToast({ message, action }) {
+  const run = () => {
+    stickyToast = null;
+    hideToast();
+    action.run();
+  };
+  hideToast();
+  byId('toast').replaceChildren(
+    h('span', {}, message),
+    ...(action ? [h('button', { type: 'button', onclick: run }, action.label)] : []),
+  );
+  byId('toast').showPopover();
+}
 
 export function showToast(message, action = null) {
-  const toast = byId('toast');
-  const button = action && h('button', {
-    type: 'button',
-    onclick: () => {
-      toast.hidden = true;
-      action.run();
-    },
-  }, action.label);
-  toast.replaceChildren(h('span', {}, message), ...(button ? [button] : []));
-  toast.hidden = false;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { toast.hidden = true; }, TOAST_MS);
+  drawToast({ message, action });
+  toastTimer = setTimeout(() => {
+    if (stickyToast) drawToast(stickyToast);
+    else hideToast();
+  }, action ? ACTION_TOAST_MS : TOAST_MS);
+}
+
+/** Stays until its button is tapped. A passing message covers it only for a moment. */
+export function showStickyToast(message, action) {
+  stickyToast = { message, action };
+  drawToast(stickyToast);
 }

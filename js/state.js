@@ -8,6 +8,7 @@ export const state = {
   entriesReady: false,
   monthId: null,
   view: 'home',
+  isProtected: false, // Whether the browser promised not to clear the data by itself.
 };
 
 const monthIndex = () => state.months.findIndex((month) => month.id === state.monthId);

@@ -89,6 +89,7 @@
       <label><input type="radio" name="incomeGroup" id="income-need" value="need"><span>Keperluan</span></label>
       <label><input type="radio" name="incomeGroup" id="income-want" value="want"><span>Kehendak</span></label>
       <label><input type="radio" name="incomeGroup" id="income-save" value="save"><span>Simpanan</span></label>
+      <fieldset class="chips whole-row" id="entry-paid-back"><legend>Paid back for, optional</legend></fieldset>
     </fieldset>
     <label for="entry-name" id="entry-name-label">Name</label>
     <input id="entry-name" name="name" maxlength="60" autocomplete="off">
@@ -172,7 +173,7 @@
 </dialog>
 
 <input id="backup-file" type="file" accept=".json,application/json" aria-label="Backup file" hidden>
-<div id="toast" role="status" hidden></div>
+<div id="toast" role="status" popover="manual"></div>
 
 <script type="module" src="js/app.js"></script>
 </body>

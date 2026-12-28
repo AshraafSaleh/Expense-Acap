@@ -35,24 +35,28 @@ function divide(pool, split) {
   return { need, want, save: pool - need - want };
 }
 
-function summarizeTags(tags, added) {
+/** "spent" is what the category really cost: money that was paid back is taken off. */
+function summarizeTags(tags, added, incomeEntries) {
   return tags
     .map((tag) => {
-      const spent = total(added.filter((entry) => entry.tagId === tag.id));
-      return { ...tag, spent, left: tag.limit === null ? null : tag.limit - spent };
+      const isInTag = (entry) => entry.tagId === tag.id;
+      const paidOut = total(added.filter(isInTag));
+      const paidBack = total(incomeEntries.filter(isInTag));
+      const spent = paidOut - paidBack;
+      return { ...tag, paidOut, paidBack, spent, left: tag.limit === null ? null : tag.limit - spent };
     })
-    .filter((tag) => tag.spent > 0 || tag.limit !== null)
+    .filter((tag) => tag.paidOut > 0 || tag.paidBack > 0 || tag.limit !== null)
     .sort((a, b) => b.spent - a.spent);
 }
 
 /**
  * Fixed bills come off the shared money in first, paid or not. What remains is the pool, which is split
- * between the three groups. Money in that names a group, such as a repayment, goes to that group alone.
+ * between the three groups. Money in that names a group, such as a repayment, goes to that group alone,
+ * and lowers what a category cost if it names one too.
  */
 export function summarize(month, entries) {
   const fixedEntries = ofKind(entries, KIND.FIXED);
   const addedEntries = ofKind(entries, KIND.ADDED);
-
   const incomeEntries = ofKind(entries, KIND.INCOME);
 
   const income = total(incomeEntries);
@@ -75,7 +79,7 @@ export function summarize(month, entries) {
     left: income - fixed - added,
     unpaid: total(fixedEntries.filter((entry) => !entry.paid)),
     groups,
-    tags: summarizeTags(month.tags, addedEntries),
+    tags: summarizeTags(month.tags, addedEntries, incomeEntries),
   };
 }
 

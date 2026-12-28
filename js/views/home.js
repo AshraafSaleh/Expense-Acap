@@ -70,10 +70,25 @@ function backupPrompt(lastBackup, saveBackup) {
   return isDue && callout('Your data is only on this phone. Save a backup and keep it in your Drive.', 'Save a backup', saveBackup);
 }
 
+function tagDetail({ limit, left, paidBack }) {
+  const parts = [
+    limit !== null && `Limit ${formatNumber(limit)}, ${leftOrOver(left)}`,
+    paidBack > 0 && `${formatRM(paidBack)} paid back`,
+  ];
+  return parts.filter(Boolean).join(', ');
+}
+
+/** Where money in went, for example "28 Dec, Keperluan only, lowers Makanan". */
+function incomeDetail(entry, tags) {
+  const tag = tags.find(({ id }) => id === entry.tagId);
+  const parts = [formatDay(entry.date), entry.group && `${groupName(entry.group)} only`, tag && `lowers ${tag.name}`];
+  return parts.filter(Boolean).join(', ');
+}
+
 const tagMeter = (tag, widestSpent) => meter({
   title: tag.name,
   value: formatNumber(tag.spent),
-  detail: tag.limit !== null && `Limit ${formatNumber(tag.limit)}, ${leftOrOver(tag.left)}`,
+  detail: tagDetail(tag),
   spent: tag.spent,
   budget: tag.limit ?? widestSpent,
 });
@@ -93,11 +108,12 @@ export function renderHome(context) {
       ...(summary.tags.length ? summary.tags.map((tag) => tagMeter(tag, widestSpent)) : [h('p', { class: 'empty' }, 'Nothing added yet.')])),
     h('div', { id: 'money-in' }, block('Money in', formatRM(summary.income),
       h('ul', {}, ...income.map((entry) => row({
+        key: entry.id,
         title: entry.name,
-        detail: entry.group ? `${formatDay(entry.date)}, ${groupName(entry.group)} only` : formatDay(entry.date),
+        detail: incomeDetail(entry, month.tags),
         amount: formatNumber(entry.amount),
         onOpen: () => openEntry({ entryId: entry.id }),
       }))),
-      h('p', { class: 'empty' }, h('button', { type: 'button', onclick: () => openEntry({ kind: KIND.INCOME }) }, 'Add money in')))),
+      h('p', { class: 'empty' }, h('button', { type: 'button', 'data-key': 'add-income', onclick: () => openEntry({ kind: KIND.INCOME }) }, 'Add money in')))),
   ].filter(Boolean);
 }

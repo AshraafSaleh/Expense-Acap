@@ -25,10 +25,11 @@ export async function install() {
   await prompt.prompt();
 }
 
-/** Asks the browser not to clear the data when the phone runs low on space. */
+/** Asks the browser not to clear the data when the phone runs low on space, and returns its answer. */
 export async function protectStorage() {
   const isProtected = (await navigator.storage?.persist?.()) ?? false;
   log.info('storage_checked', { isProtected });
+  return isProtected;
 }
 
 export function saveFile(name, text, type) {

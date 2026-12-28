@@ -1,5 +1,5 @@
 /** Shared behaviour for the pop-up forms: opening, saving and errors. */
-import { byId, h } from '../dom.js';
+import { byId, focusKey, h } from '../dom.js';
 import { UserError, messageFor } from '../errors.js';
 import { log } from '../log.js';
 
@@ -44,7 +44,11 @@ export function createSheet(name, { fill, submit }) {
   });
   form.querySelector('[data-close]').addEventListener('click', close);
 
+  let openerKey = null;
+  dialog.addEventListener('close', () => { if (openerKey) focusKey(openerKey); });
+
   return (context = {}) => {
+    openerKey = document.activeElement?.dataset.key ?? null;
     form.reset();
     clearErrors(form);
     fill(context);

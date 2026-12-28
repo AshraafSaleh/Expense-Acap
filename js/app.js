@@ -6,7 +6,7 @@ import { formatMonth, today } from './dates.js';
 import {
   canInstall, install, lastBackup, protectStorage, rememberBackup, saveFile, startOfflineSupport, watchInstallPrompt,
 } from './device.js';
-import { byId, h, showToast } from './dom.js';
+import { byId, h, keepFocus, showStickyToast, showToast } from './dom.js';
 import { UserError, messageFor } from './errors.js';
 import { toCsv } from './export.js';
 import { openEntryForm } from './forms/entry-form.js';
@@ -160,6 +160,7 @@ function renderViews(month) {
     isLatest: isLatest(),
     canInstall: canInstall(),
     lastBackup: lastBackup(),
+    isProtected: state.isProtected,
     query: byId('added-search').value,
     openEntry: openEntryForm,
     openSplit: openSplitForm,
@@ -190,7 +191,7 @@ function render() {
   byId('month-older').disabled = !neighbourMonth(-1);
   byId('month-newer').disabled = !month || !neighbourMonth(1);
   if (month && !state.entriesReady) return; // Drawn as soon as the items are read.
-  if (month) renderViews(month);
+  if (month) keepFocus(() => renderViews(month));
   else renderFirstRun();
   finishIntro();
 }
@@ -227,7 +228,7 @@ async function start() {
   startIntro();
   bindControls();
   watchInstallPrompt(render);
-  startOfflineSupport((apply) => showToast('A new version is ready.', { label: 'Update', run: apply }));
+  startOfflineSupport((apply) => showStickyToast('A new version is ready.', { label: 'Update', run: apply }));
 
   state.store = await Store.connect();
   state.store.watchBills((bills) => {
@@ -235,7 +236,8 @@ async function start() {
     render();
   }, reportReadFailure);
   state.store.watchMonths(receiveMonths, reportReadFailure);
-  await protectStorage();
+  state.isProtected = await protectStorage();
+  render();
 }
 
 start().catch((error) => {

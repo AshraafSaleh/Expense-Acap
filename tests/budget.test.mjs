@@ -39,6 +39,14 @@ test('money in for one group changes only that group', () => {
   assert.equal(after.income - before.income, 2_500);
 });
 
+test('money paid back lowers its category and gives the limit back', () => {
+  const food = (list) => summarize(month, list).tags.find((tag) => tag.id === 'food');
+  assert.equal(food(entries).left, -40_000);
+  const repayment = entry({ kind: 'income', amount: 45_000, group: 'need', tagId: 'food' });
+  const after = food([...entries, repayment]);
+  assert.deepEqual([after.spent, after.paidBack, after.left], [45_000, 45_000, 5_000]);
+});
+
 test('the circle closes, and an overspent group has nothing lit', () => {
   const arcs = circleArcs(summarize(month, entries).groups);
   assert.ok(Math.abs(arcs.reduce((sum, arc) => sum + arc.length, 0) - 1) < 1e-9);

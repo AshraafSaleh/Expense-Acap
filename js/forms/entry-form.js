@@ -9,6 +9,7 @@ import { ask, createSheet } from './sheet.js';
 
 const MAX_SUGGESTIONS = 6;
 const SHARED = 'shared'; // Money in that is split between all three groups.
+const NO_TAG = 'none';
 const TITLES = { [KIND.ADDED]: 'expense', [KIND.FIXED]: 'fixed expense', [KIND.INCOME]: 'money in' };
 
 const sheet = byId('entry-sheet');
@@ -16,18 +17,26 @@ const form = sheet.querySelector('form');
 let editing = null;
 let newEntryId = null; // Kept until the save succeeds, so trying again cannot add a duplicate.
 
-function renderTags(selectedId) {
-  const chips = currentMonth().tags.map((tag) => h('label', {},
-    h('input', { type: 'radio', name: 'tag', id: `entry-tag-${tag.id}`, value: tag.id, checked: tag.id === selectedId }),
-    h('span', {}, tag.name)));
-  byId('entry-tags').replaceChildren(byId('entry-tags').querySelector('legend'), ...chips);
+function renderChips(fieldset, field, choices, selectedId) {
+  const chips = choices.map(({ id, name }) => h('label', {},
+    h('input', { type: 'radio', name: field, id: `entry-${field}-${id}`, value: id, checked: id === selectedId }),
+    h('span', {}, name)));
+  fieldset.replaceChildren(fieldset.querySelector('legend'), ...chips);
+}
+
+/** Offers the categories of the chosen group that a repayment can lower. */
+function renderPaidBackTags(selectedId = NO_TAG) {
+  const group = form.elements.incomeGroup.value;
+  const tags = currentMonth().tags.filter((tag) => tag.group === group || tag.id === selectedId);
+  renderChips(byId('entry-paid-back'), 'paidBackTag', [{ id: NO_TAG, name: 'None' }, ...tags], selectedId);
+  byId('entry-paid-back').hidden = group === SHARED || tags.length === 0;
 }
 
 /** Offers names already used in the chosen category, most used first. */
 function renderSuggestions() {
   const counts = new Map();
-  for (const { tagId, name } of state.entries) {
-    if (tagId === form.elements.tag?.value) counts.set(name, (counts.get(name) ?? 0) + 1);
+  for (const { kind, tagId, name } of state.entries) {
+    if (kind === KIND.ADDED && tagId === form.elements.tag?.value) counts.set(name, (counts.get(name) ?? 0) + 1);
   }
   const names = [...counts].sort((a, b) => b[1] - a[1]).slice(0, MAX_SUGGESTIONS).map(([name]) => name);
   byId('entry-suggestions').replaceChildren(...names.map((name) => h('button', {
@@ -50,12 +59,13 @@ function fill({ entryId = null, kind = KIND.ADDED, tagId: requestedTagId = null 
   editing = findEntry(entryId);
   newEntryId = state.store.newId();
   const tagId = editing?.tagId ?? findTag(requestedTagId)?.id ?? month.tags[0].id;
-  renderTags(tagId);
+  renderChips(byId('entry-tags'), 'tag', month.tags, tagId);
 
   const fields = form.elements;
   fields.kind.value = editing?.kind ?? kind;
   fields.group.value = editing?.group ?? findTag(tagId)?.group ?? 'need';
   fields.incomeGroup.value = editing?.group ?? SHARED;
+  renderPaidBackTags(editing?.kind === KIND.INCOME ? editing.tagId ?? NO_TAG : NO_TAG);
   fields.amount.value = editing ? toInputText(editing.amount) : '';
   fields.name.value = editing?.name ?? '';
   fields.date.value = editing?.date ?? clampToMonth(today(), month);
@@ -76,18 +86,25 @@ function readGroup({ kind, group, incomeGroup }) {
   return null;
 }
 
+/** The category an expense counts in, or that a repayment lowers. */
+function readTag({ kind, tag, incomeGroup, paidBackTag }) {
+  if (kind.value === KIND.INCOME && incomeGroup.value !== SHARED) return findTag(paidBackTag.value);
+  if (kind.value !== KIND.ADDED) return null;
+  const chosen = findTag(tag?.value);
+  if (!chosen) throw new UserError('Choose a category.');
+  return chosen;
+}
+
 function readEntry() {
-  const { kind, amount, tag, name, date, paid } = form.elements;
-  const isAdded = kind.value === KIND.ADDED;
-  const chosenTag = isAdded ? findTag(tag?.value) : null;
-  if (isAdded && !chosenTag) throw new UserError('Choose a category.');
+  const { kind, amount, name, date, paid } = form.elements;
+  const chosenTag = readTag(form.elements);
 
   return {
     id: editing?.id ?? newEntryId,
     monthId: currentMonth().id,
     kind: kind.value,
     amount: parseAmount(amount.value),
-    name: requireName(name.value || (chosenTag?.name ?? '')),
+    name: requireName(name.value || (kind.value === KIND.ADDED ? chosenTag.name : '')),
     date: requireDateIn(currentMonth(), date.value),
     tagId: chosenTag?.id ?? null,
     group: readGroup(form.elements),
@@ -142,6 +159,7 @@ async function submit(_form, button) {
 
 form.addEventListener('change', ({ target }) => {
   if (target.name === 'kind') showFieldsForKind();
+  if (target.name === 'incomeGroup') renderPaidBackTags();
   if (target.name === 'tag') {
     form.elements.group.value = findTag(target.value).group;
     renderSuggestions();
