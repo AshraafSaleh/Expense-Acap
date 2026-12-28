@@ -8,6 +8,8 @@ import { Sea } from './sea.js';
 import { World, bubbleRadii, liftFor } from './world.js';
 
 const FLOOR_GAP = 6;
+const STILL_HAND = 0.6; // Metres per second, per second. Less than this is only a hand trembling.
+const LONGEST_READING = 50; // Milliseconds between two readings of the phone's sensor.
 const SURFACING = { radius: 5, speed: -520 }; // How bubbles come up from the seabed when the app opens.
 const SPENT_PUSH = 620;
 const MONEY_IN_PUSH = -760;
@@ -24,6 +26,7 @@ export class Scene {
   #monthId = null;
   #isStarted = false;
   #isOnScreen = false;
+  #isPlaying = false;
   #frame = 0;
   #lastTime = 0;
 
@@ -40,10 +43,7 @@ export class Scene {
       this.#sea.readColors();
       this.#drawOnce();
     });
-    addEventListener('deviceorientation', ({ gamma }) => {
-      const angle = screen.orientation?.angle ?? 0;
-      if (gamma !== null && angle === 0) this.#world?.tilt(radians(gamma));
-    });
+    this.#followPhone();
   }
 
   /** Shows a month's money. A change within the same month also moves the water. */
@@ -58,6 +58,23 @@ export class Scene {
     else this.#updateBodies();
     if (before && !prefersStill()) this.#reactTo(before);
     this.#drawOnce();
+  }
+
+  /** Tilting pours the sea to one side, and moving the phone shakes it. Only while it is held upright. */
+  #followPhone() {
+    const isUpright = () => (screen.orientation?.angle ?? 0) === 0;
+    addEventListener('deviceorientation', ({ beta, gamma }) => {
+      if (beta === null || gamma === null || !isUpright()) return;
+      const pullToRight = Math.cos(radians(beta)) * Math.sin(radians(gamma)); // Gravity's share across the screen.
+      this.#world?.tilt(Math.asin(pullToRight));
+    });
+    addEventListener('devicemotion', ({ acceleration, interval }) => {
+      const { x, y } = acceleration ?? {};
+      if (!Number.isFinite(x) || !Number.isFinite(y) || !isUpright() || !this.#isPlaying) return;
+      if (Math.hypot(x, y) < STILL_HAND) return;
+      const seconds = Math.min(interval, LONGEST_READING) / 1000;
+      this.#world?.jolt(x * seconds, y * seconds);
+    });
   }
 
   /** Call when the opening is over. The bubbles come up from the seabed. */
@@ -143,7 +160,8 @@ export class Scene {
   /** Runs only while the picture can be seen, to spare the battery. */
   #play() {
     cancelAnimationFrame(this.#frame);
-    if (!this.#isStarted || !this.#isOnScreen || document.hidden || prefersStill()) return;
+    this.#isPlaying = this.#isStarted && this.#isOnScreen && !document.hidden && !prefersStill();
+    if (!this.#isPlaying) return;
     this.#lastTime = performance.now();
     const tick = (now) => {
       this.#world?.advance(Math.max(0, now - this.#lastTime) / 1000);

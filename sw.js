@@ -1,5 +1,5 @@
 /** Keeps a full copy of the app on the phone, so it opens with no connection. */
-const VERSION = '4492e3fa5fdc';
+const VERSION = '32442d6a1123';
 const FILES = [
   "./",
   "manifest.webmanifest",

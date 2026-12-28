@@ -8,7 +8,9 @@ const SWELL = [
   { height: 3.2, length: 260, speed: 1.1 },
   { height: 1.8, length: 118, speed: -1.7 },
 ];
-const TILT_EASE = 5; // Per second.
+const TILT_EASE = 9; // Per second.
+const SLOSH = 0.25; // Slope for each metre per second that the phone gains.
+const STEEPEST = 0.3;
 
 export class Water {
   #offsets = new Float64Array(COLUMNS);
@@ -44,6 +46,11 @@ export class Water {
       const distance = Math.abs(i * spacing - x) / radius;
       if (distance < 1) this.#speeds[i] += speed * (1 - distance * distance);
     }
+  }
+
+  /** The phone moved sideways, so the water piles up on the side it came from. */
+  slosh(speed) {
+    this.#slope = Math.min(STEEPEST, Math.max(-STEEPEST, this.#slope + speed * SLOSH));
   }
 
   step(seconds) {

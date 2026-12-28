@@ -133,20 +133,21 @@ pre { max-height: 240px; margin: 12px 0; padding: 14px; border-radius: 16px; ove
 nav {
   --column: calc(100% / 5);
   position: fixed; inset: auto max(10px, calc((100vw - 520px) / 2)) calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 5;
-  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: start;
   padding: 7px 0; border-radius: 38px; background: var(--navy); box-shadow: 0 10px 30px -6px #0d1b3680;
 }
-nav button { position: relative; display: grid; justify-items: center; gap: 5px; min-height: 56px; padding: 6px 0 2px; border: 0; color: #b6ccd2; font-size: 13px; line-height: 1.2; }
+nav button { position: relative; display: grid; align-content: start; justify-items: center; gap: 6px; min-height: 62px; padding: 9px 0 0; border: 0; color: #b6ccd2; font-size: 13px; line-height: 1.2; }
 nav [aria-current] { color: #fff; }
 nav :focus-visible { outline-color: #fff; }
 nav svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.mark { position: absolute; left: 0; top: 9px; width: var(--column); height: 32px; translate: calc(var(--at, 0) * 100%) 0; }
+/* 7px of padding, 9px in the button and half the 24px icon put both centres at 28px. */
+.mark { position: absolute; left: 0; top: 12px; width: var(--column); height: 32px; translate: calc(var(--at, 0) * 100%) 0; }
 .mark::before { content: ""; position: absolute; inset: 0 calc(50% - 28px); border-radius: 16px; background: var(--teal); }
 nav:not([data-tab]) .mark { visibility: hidden; }
 nav[data-tab="fixed"] { --at: 1; }
 nav[data-tab="added"] { --at: 3; }
 nav[data-tab="setup"] { --at: 4; }
-nav .add { justify-self: center; align-content: center; width: 62px; height: 62px; padding: 0; border-radius: 50%; background: var(--orange); color: var(--navy); }
+nav .add { align-self: center; justify-self: center; align-content: center; width: 62px; height: 62px; padding: 0; border-radius: 50%; background: var(--orange); color: var(--navy); }
 nav .add svg { width: 30px; height: 30px; stroke-width: 2.8; }
 @media (prefers-color-scheme: dark) { nav { background: #1a2f50; } }
 

@@ -43,6 +43,30 @@ test('thrown bubbles stay on the screen, come to rest and do not overlap', () =>
   assert.ok(world.bodies.every(({ vx, vy }) => Math.hypot(vx, vy) < 20));
 });
 
+test('a small tilt carries a bubble across the screen within a second, and a level hand moves nothing', () => {
+  const across = (angle) => {
+    const world = worldWith([full, full, full]);
+    world.settle();
+    const [body] = world.bodies.splice(2, 1);
+    world.bodies = [body];
+    body.x = body.radius;
+    body.vx = 0;
+    world.tilt(angle);
+    for (let i = 0; i < 60; i += 1) world.advance(1 / 60);
+    return body.x - body.radius;
+  };
+  assert.ok(across(0.25) > 200, String(across(0.25)));
+  assert.ok(Math.abs(across(0.03)) < 1);
+});
+
+test('moving the phone leaves the bubbles behind, but not one that is held', () => {
+  const world = worldWith([full, full, full]);
+  world.bodies[1].isHeld = true;
+  world.jolt(0.5, 0);
+  assert.ok(world.bodies[0].vx < -200);
+  assert.equal(world.bodies[1].vx, 0);
+});
+
 test('bubbles fit side by side on a small phone, also with no budget at all', () => {
   for (const width of [320, 390, 700]) {
     for (const budgets of [[86_000, 52_000, 34_000], [100_000, 0, 0], [0, 0, 0], [-500, 100, 100]]) {

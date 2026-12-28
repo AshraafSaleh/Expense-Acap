@@ -4,8 +4,11 @@ import { Water } from './water.js';
 const STEP = 1 / 120; // Seconds. A fixed step gives the same motion on every screen.
 const MAX_CATCH_UP = 1 / 20; // After a pause, continue instead of racing to catch up.
 const GRAVITY = 1500; // Pixels per second, per second.
-const SIDEWAYS = 0.45; // How much of the tilt pushes bubbles sideways.
+const SIDEWAYS = 2.4; // Stronger than real gravity, so that a small tilt is enough.
+const LEVEL_ENOUGH = 0.04; // Radians. A hand is never perfectly level.
+const JOLT = 650; // Pixels per second, for each metre per second that the phone itself gains.
 const WATER_DRAG = 3.4;
+const SIDEWAYS_DRAG = 1.4; // Bubbles glide along the surface more easily than they bob.
 const AIR_DRAG = 0.25;
 const BOUNCE = 0.45;
 const MAX_SPEED = 2400;
@@ -63,8 +66,18 @@ export class World {
 
   /** angle is how far the phone leans to the right, in radians. */
   tilt(angle) {
-    this.#tilt = clamp(angle, -0.5, 0.5);
-    this.water.slopeTarget = -Math.tan(this.#tilt) * 0.22;
+    const beyondLevel = Math.sign(angle) * Math.max(0, Math.abs(angle) - LEVEL_ENOUGH);
+    this.#tilt = clamp(beyondLevel, -0.5, 0.5);
+    this.water.slopeTarget = -Math.tan(this.#tilt) * 0.3;
+  }
+
+  /** The phone itself gained this speed, in metres per second. Everything in it stays behind. */
+  jolt(right, up) {
+    this.water.slosh(right);
+    for (const body of this.bodies.filter(({ isHeld }) => !isHeld)) {
+      body.vx -= right * JOLT;
+      body.vy += up * JOLT;
+    }
   }
 
   splash(x, speed) {
@@ -110,7 +123,8 @@ export class World {
     body.vy += GRAVITY * (1 - depth * body.lift) * STEP;
     body.vx += GRAVITY * SIDEWAYS * Math.sin(this.#tilt) * STEP;
     const slowing = Math.exp(-(AIR_DRAG + WATER_DRAG * depth) * STEP);
-    body.vx = clamp(body.vx * slowing, -MAX_SPEED, MAX_SPEED);
+    const gliding = Math.exp(-(AIR_DRAG + SIDEWAYS_DRAG * depth) * STEP);
+    body.vx = clamp(body.vx * gliding, -MAX_SPEED, MAX_SPEED);
     body.vy = clamp(body.vy * slowing, -MAX_SPEED, MAX_SPEED);
     body.x += body.vx * STEP;
     body.y += body.vy * STEP;

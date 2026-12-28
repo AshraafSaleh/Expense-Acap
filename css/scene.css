@@ -42,7 +42,7 @@
 .bubble.is-held { z-index: 1; cursor: grabbing; }
 
 /* Home: words on the seabed, then the sum on the navy band */
-.daily { padding: 4px var(--gutter) 20px; background: var(--sea); }
+.daily { position: relative; margin-top: -1px; padding: 5px var(--gutter) 20px; background: var(--sea); }
 .daily-amount { font: 800 clamp(30px, 9.4vw, 40px)/1.1 var(--display); letter-spacing: -.02em; }
 .daily p:last-child { margin-top: 4px; font-size: 15px; color: #d5e8ea; }
 .figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 8px max(8px, calc(var(--gutter) - 10px)); background: light-dark(#0d1b36, #0a1428); }
