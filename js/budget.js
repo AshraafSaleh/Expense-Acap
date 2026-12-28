@@ -46,31 +46,33 @@ function summarizeTags(tags, added) {
 }
 
 /**
- * Fixed bills come off all money in first, paid or not.
- * What remains is the pool, which is split between the three groups and spent by added items.
+ * Fixed bills come off the shared money in first, paid or not. What remains is the pool, which is split
+ * between the three groups. Money in that names a group, such as a repayment, goes to that group alone.
  */
 export function summarize(month, entries) {
   const fixedEntries = ofKind(entries, KIND.FIXED);
   const addedEntries = ofKind(entries, KIND.ADDED);
 
-  const income = total(ofKind(entries, KIND.INCOME));
+  const incomeEntries = ofKind(entries, KIND.INCOME);
+
+  const income = total(incomeEntries);
+  const sharedIncome = total(incomeEntries.filter((entry) => entry.group === null));
   const fixed = total(fixedEntries);
   const added = total(addedEntries);
-  const pool = income - fixed;
-  const budgets = divide(pool, month.split);
+  const shares = divide(sharedIncome - fixed, month.split);
 
   const groups = GROUPS.map((group) => {
     const spent = total(addedEntries.filter((entry) => entry.group === group.id));
-    const budget = budgets[group.id];
-    return { ...group, percent: month.split[group.id], budget, spent, left: budget - spent };
+    const ownIncome = total(incomeEntries.filter((entry) => entry.group === group.id));
+    const budget = shares[group.id] + ownIncome;
+    return { ...group, budget, spent, left: budget - spent };
   });
 
   return {
     income,
     fixed,
     added,
-    pool,
-    left: pool - added,
+    left: income - fixed - added,
     unpaid: total(fixedEntries.filter((entry) => !entry.paid)),
     groups,
     tags: summarizeTags(month.tags, addedEntries),

@@ -24,10 +24,19 @@ test('amounts are read as sen, sums included', () => {
 
 test('fixed bills come off first, paid or not, and the parts add up to the balance', () => {
   const summary = summarize(month, entries);
-  assert.equal(summary.pool, 150_000);
+  assert.deepEqual(summary.groups.map((group) => group.budget), [75_000, 45_000, 30_000]);
   assert.equal(summary.unpaid, 50_000);
   assert.equal(summary.left, 49_999);
   assert.equal(summary.groups.reduce((sum, group) => sum + group.left, 0), summary.left);
+});
+
+test('money in for one group changes only that group', () => {
+  const before = summarize(month, entries);
+  const repayment = entry({ kind: 'income', amount: 2_500, group: 'need' });
+  const after = summarize(month, [...entries, repayment]);
+  assert.deepEqual(after.groups.map((group, i) => group.left - before.groups[i].left), [2_500, 0, 0]);
+  assert.equal(after.left - before.left, 2_500);
+  assert.equal(after.income - before.income, 2_500);
 });
 
 test('the circle closes, and an overspent group has nothing lit', () => {

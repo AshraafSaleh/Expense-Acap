@@ -8,6 +8,7 @@ import { currentMonth, findEntry, findTag, isLatest, state } from '../state.js';
 import { ask, createSheet } from './sheet.js';
 
 const MAX_SUGGESTIONS = 6;
+const SHARED = 'shared'; // Money in that is split between all three groups.
 const TITLES = { [KIND.ADDED]: 'expense', [KIND.FIXED]: 'fixed expense', [KIND.INCOME]: 'money in' };
 
 const sheet = byId('entry-sheet');
@@ -54,6 +55,7 @@ function fill({ entryId = null, kind = KIND.ADDED, tagId: requestedTagId = null 
   const fields = form.elements;
   fields.kind.value = editing?.kind ?? kind;
   fields.group.value = editing?.group ?? findTag(tagId)?.group ?? 'need';
+  fields.incomeGroup.value = editing?.group ?? SHARED;
   fields.amount.value = editing ? toInputText(editing.amount) : '';
   fields.name.value = editing?.name ?? '';
   fields.date.value = editing?.date ?? clampToMonth(today(), month);
@@ -67,8 +69,15 @@ function fill({ entryId = null, kind = KIND.ADDED, tagId: requestedTagId = null 
   renderSuggestions();
 }
 
+/** The group an entry belongs to. Fixed bills and shared money in have none. */
+function readGroup({ kind, group, incomeGroup }) {
+  if (kind.value === KIND.ADDED) return group.value;
+  if (kind.value === KIND.INCOME && incomeGroup.value !== SHARED) return incomeGroup.value;
+  return null;
+}
+
 function readEntry() {
-  const { kind, amount, tag, group, name, date, paid } = form.elements;
+  const { kind, amount, tag, name, date, paid } = form.elements;
   const isAdded = kind.value === KIND.ADDED;
   const chosenTag = isAdded ? findTag(tag?.value) : null;
   if (isAdded && !chosenTag) throw new UserError('Choose a category.');
@@ -81,7 +90,7 @@ function readEntry() {
     name: requireName(name.value || (chosenTag?.name ?? '')),
     date: requireDateIn(currentMonth(), date.value),
     tagId: chosenTag?.id ?? null,
-    group: isAdded ? group.value : null,
+    group: readGroup(form.elements),
     paid: kind.value === KIND.FIXED ? paid.checked : true,
     billId: editing?.billId ?? null,
     createdAt: editing?.createdAt ?? Date.now(),

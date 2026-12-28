@@ -1,4 +1,4 @@
-import { KIND, circleArcs } from '../budget.js';
+import { KIND, circleArcs, groupName } from '../budget.js';
 import { daysBetween, formatDay, today } from '../dates.js';
 import { h, svg } from '../dom.js';
 import { formatNumber, formatRM } from '../money.js';
@@ -94,7 +94,7 @@ export function renderHome(context) {
     h('div', { id: 'money-in' }, block('Money in', formatRM(summary.income),
       h('ul', {}, ...income.map((entry) => row({
         title: entry.name,
-        detail: formatDay(entry.date),
+        detail: entry.group ? `${formatDay(entry.date)}, ${groupName(entry.group)} only` : formatDay(entry.date),
         amount: formatNumber(entry.amount),
         onOpen: () => openEntry({ entryId: entry.id }),
       }))),

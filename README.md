@@ -2,7 +2,7 @@
 
 A monthly budget app for one person. It installs on a phone, works offline and has no server.
 
-Fixed bills come off the month's money first. What is left is split between Keperluan, Kehendak and Simpanan, and every added expense comes off one of them.
+Fixed bills come off the month's money first. What is left is split between Keperluan, Kehendak and Simpanan, and every added expense comes off one of them. Money in is split the same way, or goes to one of the three, as when someone pays you back.
 
 ## Where the data is
 
