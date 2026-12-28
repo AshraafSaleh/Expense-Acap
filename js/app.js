@@ -2,7 +2,7 @@
 import { deleteMonth, setPaid } from './actions.js';
 import { AppLock } from './app-lock.js';
 import { MAX_BACKUP_BYTES, readBackup, toBackup } from './backup.js';
-import { summarize } from './budget.js';
+import { groupName, summarize } from './budget.js';
 import { formatMonth, today } from './dates.js';
 import {
   canInstall, install, lastBackup, protectStorage, rememberBackup, saveFile, startOfflineSupport, watchInstallPrompt,
@@ -10,25 +10,32 @@ import {
 import { byId, h, keepFocus, showStickyToast, showToast } from './dom.js';
 import { UserError, messageFor } from './errors.js';
 import { toCsv } from './export.js';
-import { openEntryForm } from './forms/entry-form.js';
+import { deleteWithUndo, openEntryForm } from './forms/entry-form.js';
 import { createMonthForm } from './forms/month-form.js';
 import { openPaydayForm, openSplitForm, openTagForm } from './forms/setup-forms.js';
 import { ask } from './forms/sheet.js';
 import { endIntro, finishIntro, startIntro } from './intro.js';
 import { log, trackUncaughtErrors } from './log.js';
+import { moveRows } from './motion/flip.js';
+import { buzz } from './motion/motion.js';
+import { moveToScreen } from './motion/screens.js';
+import { Scene } from './scene/scene.js';
 import { currentMonth, isLatest, latestMonth, neighbourMonth, state } from './state.js';
 import { Store } from './store.js';
 import { renderCompare } from './views/compare.js';
-import { renderHeader, renderHome } from './views/home.js';
+import { renderHome, renderHomeHeader, renderScreenHeader } from './views/home.js';
 import { renderAdded, renderFixed } from './views/lists.js';
 import { renderSetup } from './views/setup.js';
 
+const TITLES = { fixed: 'Fixed', added: 'Added', compare: 'Compare', setup: 'Setup' };
 const ADD_LINK = /^#add(?:-([\w-]+))?$/; // "#add" or "#add-food", used by the Home screen shortcuts.
 
 let stopWatchingEntries = null;
 let watchedMonthId = null;
 let stopWatchingAll = null;
 let appLock = null;
+let scene = null;
+let drawnScreen = null; // The month and view that are on screen now.
 
 function showNotice(text) {
   byId('notice').textContent = text;
@@ -62,10 +69,24 @@ function watchAllEntries(isNeeded) {
 }
 
 function go(view) {
-  state.view = view;
-  watchAllEntries(view === 'compare');
-  render();
-  scrollTo(0, 0);
+  moveToScreen(state.view, view, () => {
+    state.view = view;
+    watchAllEntries(view === 'compare');
+    render();
+    scrollTo(0, 0);
+  });
+}
+
+/** Tapping a bubble shows what was taken from that group. */
+function openGroup(groupId) {
+  byId('added-search').value = groupName(groupId);
+  go('added');
+}
+
+/** The bottom button always opens the whole list. */
+function goFromNav(view) {
+  byId('added-search').value = '';
+  go(view);
 }
 
 /** Opens the add form when the app was started from a Home screen shortcut. */
@@ -147,7 +168,12 @@ async function removeMonth() {
   if (answer) await attempt('month_delete_failed', () => deleteMonth(state.store, month, neighbourMonth(-1)));
 }
 
-const togglePaid = (entry, paid) => attempt('paid_failed', () => setPaid(state.store, currentMonth(), entry, paid));
+const togglePaid = (entry, paid) => attempt('paid_failed', () => {
+  buzz();
+  return setPaid(state.store, currentMonth(), entry, paid);
+});
+
+const deleteAdded = (entry) => attempt('delete_failed', () => deleteWithUndo(entry));
 
 function chooseCompareTag(tagId) {
   state.compareTagId = tagId;
@@ -167,10 +193,11 @@ const installApp = () => attempt('install_failed', async () => {
 });
 
 function renderFirstRun() {
+  document.body.dataset.screen = 'first';
   byId('month-name').textContent = 'No month yet';
-  byId('summary').replaceChildren(h('div', { class: 'balance' },
+  byId('summary').replaceChildren(
     h('h1', {}, 'Start with your salary'),
-    h('p', { class: 'sub' }, 'Fixed bills come off first. The rest is yours to split.')));
+    h('p', {}, 'Fixed bills come off first, and you split the rest.'));
   byId('view-home').replaceChildren(h('div', { class: 'buttons' },
     h('button', { type: 'button', class: 'primary', onclick: () => openMonthForm() }, 'Start a month'),
     h('button', { type: 'button', onclick: chooseBackup }, 'Restore a backup'),
@@ -202,10 +229,13 @@ function renderViews(month) {
     go,
     startMonth: () => openMonthForm(),
     install: installApp,
-    togglePaid, exportAll, saveBackup, chooseBackup, removeMonth, copyText,
+    togglePaid, deleteAdded, exportAll, saveBackup, chooseBackup, removeMonth, copyText,
   };
   byId('month-name').textContent = formatMonth(month);
-  byId('summary').replaceChildren(...renderHeader(summary, state.view, go));
+  const isHome = state.view === 'home';
+  document.body.dataset.screen = isHome ? 'home' : 'inner';
+  byId('summary').replaceChildren(...(isHome ? renderHomeHeader(context) : renderScreenHeader(TITLES[state.view], summary)));
+  scene.show(month, summary);
   byId('view-home').replaceChildren(...renderHome(context));
   byId('view-fixed').replaceChildren(...renderFixed(context));
   byId('added-list').replaceChildren(...renderAdded(context));
@@ -224,13 +254,17 @@ function render() {
     if (button.dataset.go === tab) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
   });
+  document.querySelector('nav').dataset.tab = tab;
   byId('add').disabled = !state.entriesReady;
   byId('month-older').disabled = !neighbourMonth(-1);
   byId('month-newer').disabled = !month || !neighbourMonth(1);
   if (month && !state.entriesReady) return; // Drawn as soon as the items are read.
-  if (month) keepFocus(() => renderViews(month));
+  const screen = month && `${month.id} ${view}`;
+  document.querySelector('main').classList.toggle('is-fresh', screen !== drawnScreen); // Lets its bars grow once.
+  if (month) moveRows(() => keepFocus(() => renderViews(month)), screen === drawnScreen);
   else renderFirstRun();
-  finishIntro();
+  drawnScreen = screen;
+  finishIntro().then(() => scene.start());
 }
 
 function receiveMonths(months) {
@@ -242,7 +276,7 @@ function receiveMonths(months) {
 
 function bindControls() {
   document.querySelectorAll('[data-go]').forEach((button) => {
-    button.addEventListener('click', () => go(button.dataset.go));
+    button.addEventListener('click', () => goFromNav(button.dataset.go));
   });
   byId('add').addEventListener('click', () => openEntryForm());
   byId('added-search').addEventListener('input', render);
@@ -263,6 +297,7 @@ function bindControls() {
 async function start() {
   trackUncaughtErrors();
   startIntro();
+  scene = new Scene({ onOpenGroup: openGroup });
   bindControls();
   watchInstallPrompt(render);
   startOfflineSupport((apply) => showStickyToast('A new version is ready.', { label: 'Update', run: apply }));

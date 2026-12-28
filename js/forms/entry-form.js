@@ -5,6 +5,7 @@ import { byId, h, showToast } from '../dom.js';
 import { UserError, messageFor } from '../errors.js';
 import { formatRM, parseAmount, toInputText } from '../money.js';
 import { currentMonth, findEntry, findTag, isLatest, state } from '../state.js';
+import { buzz } from '../motion/motion.js';
 import { ask, createSheet } from './sheet.js';
 
 const MAX_SUGGESTIONS = 6;
@@ -45,6 +46,12 @@ function renderSuggestions() {
   }, name)));
 }
 
+/** The amount is as large as its length allows. */
+function sizeAmount() {
+  const { amount } = form.elements;
+  amount.style.setProperty('--length', Math.max(4, amount.value.length));
+}
+
 function showFieldsForKind() {
   const kind = form.elements.kind.value;
   form.querySelectorAll('[data-for]').forEach((part) => { part.hidden = part.dataset.for !== kind; });
@@ -67,6 +74,8 @@ function fill({ entryId = null, kind = KIND.ADDED, tagId: requestedTagId = null 
   fields.incomeGroup.value = editing?.group ?? SHARED;
   renderPaidBackTags(editing?.kind === KIND.INCOME ? editing.tagId ?? NO_TAG : NO_TAG);
   fields.amount.value = editing ? toInputText(editing.amount) : '';
+  sizeAmount();
+  sheet.classList.toggle('is-new', !editing); // A new item opens out of the + button.
   fields.name.value = editing?.name ?? '';
   fields.date.value = editing?.date ?? clampToMonth(today(), month);
   fields.paid.checked = editing?.kind === KIND.FIXED && editing.paid;
@@ -117,6 +126,7 @@ function readEntry() {
 function prepareNext() {
   newEntryId = state.store.newId();
   form.elements.amount.value = '';
+  sizeAmount();
   form.elements.name.value = '';
   form.elements.amount.focus();
 }
@@ -126,7 +136,7 @@ function askAboutSameBill(bill, entry) {
   const canMarkPaid = entry.kind === KIND.ADDED && !bill.paid;
   return ask({
     title: `Is this your ${bill.name} bill?`,
-    message: `${bill.name} (${formatRM(bill.amount)}) is already under Fixed this month. Adding it again counts it twice.`,
+    message: `${bill.name} (${formatRM(bill.amount)}) is already under Fixed this month. If you add it again, it counts twice.`,
     options: [
       ...(canMarkPaid ? [{ label: 'Yes, mark the bill as paid', value: 'paid', style: 'primary' }] : []),
       { label: 'No, add this too', value: 'add', style: '' },
@@ -140,12 +150,16 @@ function offerUndo(entry) {
   showToast(`Deleted ${entry.name}.`, { label: 'Undo', run: undo });
 }
 
+export async function deleteWithUndo(entry) {
+  await deleteEntry(state.store, entry);
+  offerUndo(entry);
+}
+
 /** Returns true when the person cancelled, which keeps the form open. */
 async function removeEditing() {
   const entry = editing;
   if (!entry.billId || !isLatest()) {
-    await deleteEntry(state.store, entry);
-    offerUndo(entry);
+    await deleteWithUndo(entry);
     return false;
   }
   const choice = await ask({
@@ -170,12 +184,15 @@ async function submit(_form, button) {
 
   if (choice === 'paid') await setPaid(state.store, currentMonth(), sameBill, true);
   else await saveEntry(state.store, entry, isLatest() ? form.elements.repeats.checked : null);
+  buzz();
   const isAddingMore = button === 'again';
   if (isAddingMore) prepareNext();
   if (choice === 'paid') showToast(`${sameBill.name} is marked as paid.`);
   else if (isAddingMore) showToast(`Saved ${entry.name}.`);
   return isAddingMore;
 }
+
+form.elements.amount.addEventListener('input', sizeAmount);
 
 form.addEventListener('change', ({ target }) => {
   if (target.name === 'kind') showFieldsForKind();
@@ -189,6 +206,7 @@ form.addEventListener('change', ({ target }) => {
 byId('entry-plus').addEventListener('click', () => {
   const { amount } = form.elements;
   if (amount.value.trim() && !amount.value.trim().endsWith('+')) amount.value = `${amount.value.trim()} + `;
+  sizeAmount();
   amount.focus();
 });
 

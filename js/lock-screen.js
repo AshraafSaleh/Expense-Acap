@@ -1,10 +1,12 @@
 /** The screen that asks for a fingerprint or PIN, and the steps to set the lock up. */
-import { byId, h } from './dom.js';
+import { byId, h, icon } from './dom.js';
 import { UserError, messageFor } from './errors.js';
 import { checkFingerprint } from './fingerprint.js';
 import { ask } from './forms/sheet.js';
 import { log } from './log.js';
 import { PIN_LENGTH, checkPin, createLock, waitLeft } from './lock.js';
+import { EASE_OUT, buzz, prefersStill } from './motion/motion.js';
+import { litOutline } from './scene/moon-shape.js';
 
 const FORGOT = {
   title: 'Forgot your PIN?',
@@ -69,6 +71,7 @@ export class LockScreen {
         if (result.isCorrect) return true;
         log.warn('wrong_pin', { failures: lock.failures });
         message = 'Wrong PIN. Try again.';
+        this.#shake();
       }
     } finally {
       this.#close();
@@ -158,9 +161,17 @@ export class LockScreen {
 
   #drawDots() {
     byId('lock-dots').setAttribute('aria-label', `${this.#pin.length} of ${PIN_LENGTH} digits`);
+    byId('lock-moon').setAttribute('d', litOutline(this.#pin.length / PIN_LENGTH));
     byId('lock-dots').replaceChildren(
       ...Array.from({ length: PIN_LENGTH }, (_, i) => h('i', { class: i < this.#pin.length && 'is-filled' })),
     );
+  }
+
+  #shake() {
+    buzz([30, 50, 30]);
+    if (prefersStill()) return;
+    const steps = ['none', 'translateX(-14px)', 'translateX(11px)', 'translateX(-7px)', 'translateX(4px)', 'none'];
+    byId('lock-dots').animate({ transform: steps }, { duration: 420, easing: EASE_OUT });
   }
 
   #buildKeys() {
@@ -169,13 +180,14 @@ export class LockScreen {
       ...'123456789'.split('').map(digit),
       h('span'),
       digit('0'),
-      h('button', { type: 'button', 'aria-label': 'Erase the last digit', onclick: () => this.#erase() }, '\u232b'),
+      h('button', { type: 'button', 'aria-label': 'Erase the last digit', onclick: () => this.#erase() }, icon('M8 5h12v14H8l-5-7zM11 9l5 6M16 9l-5 6')),
     );
   }
 
   #type(value) {
     if (!this.#dialog.classList.contains('is-pad') || this.#pin.length >= PIN_LENGTH || this.#isPadBlocked()) return;
     this.#pin += value;
+    buzz(8);
     this.#drawDots();
     if (this.#pin.length === PIN_LENGTH) this.#give({ type: 'pin', pin: this.#pin });
   }

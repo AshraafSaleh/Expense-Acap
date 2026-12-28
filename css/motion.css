@@ -1,0 +1,59 @@
+/* Motion that needs no script. The moving parts of the picture are in js/scene/, gestures in js/motion/. */
+:root {
+  --out: cubic-bezier(.16, 1, .3, 1);
+  --sheet: cubic-bezier(.32, .72, 0, 1);
+  --spring: linear(0, .009, .035 2.1%, .141, .281 6.7%, .723 12.9%, .938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, .991, .977 51%, .974 53.8%, .975 57.1%, .997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
+}
+
+/* Pressing answers at once, letting go springs back. */
+button, .segments span, .chips span { transition: scale .5s var(--spring), background-color .2s, color .2s, border-color .2s; }
+button:active:not(:disabled), label:active > span { scale: .94; transition-duration: .09s, .2s, .2s, .2s; }
+.front > .open:active, .bubble:active { scale: 1 !important; }
+.mark { transition: translate .55s var(--spring); }
+input:checked + span { animation: pop .45s var(--spring); }
+@keyframes pop { from { scale: .9; } }
+
+/* Bars grow once, when their screen opens. */
+.is-fresh .meter i { animation: grow .9s var(--out) both; animation-delay: calc(80ms + 45ms * min(sibling-index(), 8)); }
+@keyframes grow { from { transform: scaleX(0); } }
+
+/* Forms slide up. A new item opens out of the + button instead. */
+dialog:not(#lock) { translate: 0 100%; transition: translate .42s var(--sheet), clip-path .42s var(--sheet), opacity .2s, display .42s allow-discrete, overlay .42s allow-discrete; }
+dialog[open]:not(#lock) { translate: 0 0; }
+dialog::backdrop { opacity: 0; transition: opacity .3s, display .42s allow-discrete, overlay .42s allow-discrete; }
+dialog[open]::backdrop { opacity: 1; }
+#entry-sheet.is-new { translate: 0 0; clip-path: circle(0 at 50% calc(100% - 48px)); }
+#entry-sheet.is-new[open] { clip-path: circle(150% at 50% calc(100% - 48px)); }
+#entry-sheet.is-new::after { content: ""; position: absolute; inset: 0; z-index: 2; background: var(--orange); opacity: 0; pointer-events: none; transition: opacity .45s .08s; }
+dialog.is-gone, dialog.is-gone::backdrop { transition: none; }
+@starting-style {
+  dialog[open]:not(#lock) { translate: 0 100%; }
+  dialog[open]::backdrop { opacity: 0; }
+  #entry-sheet.is-new[open] { translate: 0 0; clip-path: circle(31px at 50% calc(100% - 48px)); }
+  #entry-sheet.is-new[open]::after { opacity: 1; }
+}
+
+#toast { translate: 0 0; transition: translate .6s var(--spring), opacity .2s; }
+@starting-style { #toast:popover-open { translate: 0 60px; opacity: 0; } }
+
+/* From screen to screen. The moon has a name, so the browser flies it to its next place. */
+.hero { view-transition-name: hero; }
+#moon { view-transition-name: moon; }
+main { view-transition-name: page; }
+nav { view-transition-name: nav; }
+.is-opening .hero, .is-opening #moon, .is-opening main, .is-opening nav { view-transition-name: none; }
+::view-transition-group(*) { animation-duration: .5s; animation-timing-function: var(--out); }
+::view-transition-old(hero), ::view-transition-new(hero) { width: 100%; height: 100%; object-fit: none; object-position: top; overflow: clip; }
+::view-transition-old(nav) { display: none; }
+::view-transition-new(nav) { animation: none; }
+::view-transition-old(page) { animation: leave .16s ease-in both; }
+::view-transition-new(page) { animation: arrive .5s var(--out) both; }
+[data-moving="forward"] { --side: 1; }
+[data-moving="back"] { --side: -1; }
+@keyframes leave { to { opacity: 0; transform: translateX(calc(var(--side, 1) * -40px)); } }
+@keyframes arrive { from { opacity: 0; transform: translateX(calc(var(--side, 1) * 90px)); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, ::backdrop { animation: none !important; transition: none !important; }
+  .bubble { touch-action: manipulation; }
+}

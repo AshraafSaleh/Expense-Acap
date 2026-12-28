@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { DEFAULT_SPLIT, DEFAULT_TAGS, circleArcs, dailyAmount, findSameBill, summarize } from '../js/budget.js';
+import { DEFAULT_SPLIT, DEFAULT_TAGS, dailyAmount, findSameBill, leftShare, monthShare, summarize } from '../js/budget.js';
 import { EVERYTHING, allTags, compareMonths } from '../js/compare.js';
 import { addDays, clampToMonth, isIsoDay } from '../js/dates.js';
 import { toCsv } from '../js/export.js';
@@ -74,11 +74,12 @@ test('months are compared newest first, per day, less money paid back', () => {
   assert.equal(allTags([older, month])[0].name, 'Makanan');
 });
 
-test('the circle closes, and an overspent group has nothing lit', () => {
-  const arcs = circleArcs(summarize(month, entries).groups);
-  assert.ok(Math.abs(arcs.reduce((sum, arc) => sum + arc.length, 0) - 1) < 1e-9);
-  assert.equal(arcs[0].lit, 0);
-  assert.ok(circleArcs(summarize(month, []).groups).every((arc) => arc.length === 0 && arc.lit === 0));
+test('the moon shows the share that is left, and overspending counts as nothing left', () => {
+  assert.equal(leftShare({ budget: 200, left: 50 }), 0.25);
+  assert.equal(leftShare({ budget: 200, left: -50 }), 0);
+  assert.equal(leftShare({ budget: 0, left: 0 }), 0);
+  assert.equal(monthShare({ income: 1000, fixed: 400, left: 300 }), 0.5);
+  assert.equal(monthShare(summarize(month, [])), 0);
 });
 
 test('dates are local calendar days', () => {

@@ -96,19 +96,10 @@ export function findSameBill(name, entries) {
   return ofKind(entries, KIND.FIXED).find((bill) => asWords(name).includes(asWords(bill.name))) ?? null;
 }
 
-/**
- * The circle, as shares of one turn. Each group's arc is as long as its budget,
- * and "lit" is how much of that arc is still left to spend.
- */
-export function circleArcs(groups) {
-  const budgets = groups.map((group) => Math.max(0, group.budget));
-  const whole = budgets.reduce((sum, budget) => sum + budget, 0);
-  let start = 0;
-  return groups.map((group, i) => {
-    const length = whole > 0 ? budgets[i] / whole : 0;
-    const leftShare = budgets[i] > 0 ? Math.min(1, Math.max(0, group.left / budgets[i])) : 0;
-    const arc = { id: group.id, start, length, lit: length * leftShare };
-    start += length;
-    return arc;
-  });
+/** How much of a budget is left, from 0 to 1. Overspending counts as nothing left. */
+export function leftShare({ budget, left }) {
+  return budget > 0 ? Math.min(1, Math.max(0, left / budget)) : 0;
 }
+
+/** The part of the month's money, after fixed bills, that is still there. */
+export const monthShare = ({ income, fixed, left }) => leftShare({ budget: income - fixed, left });

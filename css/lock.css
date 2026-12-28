@@ -1,10 +1,10 @@
-/* The lock covers the whole screen. While it opens the app, the opening circle shows through. */
+/* The lock covers the whole screen. While it opens the app, the opening moon shows through. */
 #lock {
   width: 100%; height: 100%; max-height: none; margin: 0; padding: 24px 24px calc(28px + env(safe-area-inset-bottom, 0px));
-  border-radius: 0; background: var(--teal); color: #fff;
+  border-radius: 0; background: var(--sky); color: #fff;
 }
 #lock[open] { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 10px; }
-#lock::backdrop { background: var(--teal); }
+#lock::backdrop { background: var(--sky); transition: none; }
 .is-opening #lock:not(.is-pad), .is-opening #lock:not(.is-pad)::backdrop { background: transparent; }
 #lock :focus-visible { outline-color: #fff; }
 #lock-title:focus-visible { outline: 0; }
@@ -13,12 +13,17 @@
 .lock-pad { display: none; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 12px; width: 100%; text-align: center; }
 .is-pad .lock-pad { display: flex; }
 .is-pad #lock-pin-instead { display: none; }
-#lock-dots { display: flex; gap: 14px; margin: 8px 0 0; }
+/* The moon fills as the PIN is typed. */
+#lock-picture { width: 108px; margin-bottom: 4px; }
+#lock-picture circle { fill: var(--moon-dark); }
+#lock-moon { fill: var(--orange); }
+@media (max-height: 760px) { #lock-picture { display: none; } }
+#lock-dots { display: flex; gap: 14px; margin: 4px 0 0; }
 #lock-dots i { width: 14px; height: 14px; border: 2px solid #fff; border-radius: 50%; }
 #lock-dots .is-filled { border-color: var(--orange); background: var(--orange); }
 #lock-message { min-height: 48px; max-width: 300px; }
-#lock-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; max-width: 300px; }
-#lock-keys button { min-height: 60px; border: 0; background: var(--deep); font-size: 24px; }
+#lock-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; justify-items: center; width: 100%; max-width: 280px; margin-bottom: 6px; }
+#lock-keys button { display: grid; place-items: center; width: 100%; min-height: 60px; padding: 0; border: 0; border-radius: 30px; background: var(--deep); font: 700 25px/1 var(--display); }
 
 /* Nothing of the app shows while it is locked or in the background. */
 .is-concealed > header, .is-concealed > main, .is-concealed > nav, .is-concealed > dialog { visibility: hidden; }

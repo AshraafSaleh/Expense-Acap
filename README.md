@@ -10,6 +10,13 @@ Fixed bills come off the month's money first. What is left is split between Kepe
 - Clearing the browser's site data deletes it. Use **Setup > Save a backup** and keep the file somewhere else.
 - **This repository must never hold a backup file.** `.gitignore` blocks them.
 
+## The picture on Home
+
+- The moon's lit area is the share of the month's money that is left, after fixed bills.
+- Each bubble is one of the three groups. Its size is the budget and its fill is what is left. An overspent one sinks.
+- Tapping a bubble shows its items. Everything a gesture does also has a button.
+- With **Remove animations** on in the phone's settings, the picture stands still.
+
 ## The app lock
 
 - The fingerprint comes first and a 6-digit PIN is the backup. Android checks the finger, and may also accept the phone's own screen lock.
@@ -47,6 +54,8 @@ Phones get a new version only when `sw.js` changes, so always build before you c
 | `js/compare.js` | Spending month by month |
 | `js/backup.js` | Writes backup files, and checks one before it replaces anything |
 | `js/device.js` | Installing, files, updates and storage protection |
+| `js/scene/` | The picture on Home. `world.js` and `water.js` are the physics, `moon.js` and `bubbles.js` the parts |
+| `js/motion/` | Swiping, dragging, and moving between screens |
 | `js/views/`, `js/forms/` | Screens and pop-up forms |
 | `js/intro.js`, `css/intro.css` | The opening animation |
 | `js/app.js` | Connects all of the above |
@@ -56,4 +65,4 @@ Amounts are whole sen, never decimals. To change the database, add a step to `up
 
 Typed text is added to the page as text, never as HTML, and the page's security policy allows only its own files.
 
-The fonts in `fonts/` are under the SIL Open Font License.
+The fonts in `fonts/` (Anybody and Onest) are under the SIL Open Font License.

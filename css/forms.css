@@ -1,0 +1,66 @@
+dialog {
+  width: min(100%, 520px); max-width: none; max-height: 94dvh; margin: auto auto 0; padding: 0 20px calc(20px + env(safe-area-inset-bottom, 0px));
+  border: 0; border-radius: 34px 34px 0 0; background: var(--bg); color: var(--ink); overflow: hidden auto; overscroll-behavior: contain;
+}
+dialog::backdrop { background: #0d1b36b3; }
+@media (min-width: 600px) { dialog { margin: auto; border-radius: 34px; } }
+#confirm-sheet { padding-top: 28px; }
+#confirm-message { margin-top: 10px; }
+
+/* The top of a form can be dragged down to close it. */
+.sheet-head { position: relative; padding: 34px 0 4px; touch-action: none; cursor: grab; }
+.sheet-head::before { content: ""; position: absolute; top: 12px; left: calc(50% - 22px); width: 44px; height: 5px; border-radius: 3px; background: currentColor; opacity: .35; }
+
+/* Adding an item: the amount comes first, as large as it fits */
+.amount-head { margin: 0 -20px 6px; padding: 26px 20px 14px; background: var(--orange); color: var(--navy); }
+.amount-head :focus-visible { outline-color: var(--navy); }
+.title-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.title-row .quiet { margin-right: -18px; color: inherit; }
+.amount-head > label { margin: 12px 0 0; }
+.amount-row { display: flex; align-items: center; gap: 8px; }
+form .amount-row input {
+  flex: 1; min-height: 84px; padding: 0; border: 0; border-radius: 12px; background: transparent; caret-color: var(--navy);
+  font: 800 clamp(26px, calc((min(100vw, 520px) - 110px) / var(--length, 4) * 1.42), 76px)/1.1 var(--display); letter-spacing: -.02em;
+}
+.amount-row input::placeholder { color: var(--navy); opacity: .62; }
+.amount-row input:focus-visible { outline: 0; }
+.amount-row input[aria-invalid="true"] { text-decoration: underline wavy 3px; }
+.amount-row .round { flex: none; width: 52px; height: 52px; background: var(--navy); color: #fff; }
+
+form > label, form > div > label, form > header > label, legend { display: block; margin: 20px 0 8px; padding: 0; font-size: 15px; font-weight: 600; }
+fieldset { margin: 0; padding: 0; border: 0; }
+legend { margin-top: 0; }
+form > fieldset, form > div > fieldset { margin-top: 20px; }
+fieldset fieldset { margin-top: 12px; }
+input:not([type="radio"], [type="checkbox"]) { width: 100%; min-height: 54px; padding: 12px 18px; border: 2px solid transparent; border-radius: 20px; background: var(--soft); font-size: 17px; font-weight: 500; caret-color: var(--orange); }
+input::placeholder { color: var(--muted); opacity: 1; }
+input[type="date"] { appearance: none; text-align: start; }
+input[aria-invalid="true"] { border-color: var(--over); }
+
+.segments { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.segments > legend, .segments .whole-row { grid-column: 1 / -1; }
+.segments label, .chips label { position: relative; cursor: pointer; }
+.segments input, .chips input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.segments span, .chips span { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 48px; padding: 6px 15px; border: 2px solid var(--line); border-radius: 24px; font-size: 15px; font-weight: 600; user-select: none; }
+.segments > label > span { padding-inline: 2px; }
+input:checked + span { border-color: transparent; background: var(--accent); color: var(--on-accent); }
+input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+/* On the orange top */
+.amount-head span { border-color: #0d1b3666; }
+.amount-head input:checked + span { background: var(--navy); color: #fff; }
+.amount-head input:focus-visible + span { outline-color: var(--navy); }
+/* The three groups wear the colours of their bubbles. */
+.need input:checked + span { background: var(--need); color: var(--navy); }
+.want input:checked + span { border-color: var(--navy); background: var(--want); color: var(--navy); }
+.save input:checked + span { background: var(--save); color: var(--navy); }
+
+.suggestions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.suggestions button { padding-inline: 14px; font-size: 15px; font-weight: 500; }
+form .check { display: flex; align-items: center; gap: 12px; min-height: 48px; margin: 10px 0 0; font-size: 16px; font-weight: 500; cursor: pointer; }
+.error { margin-top: 16px; color: var(--over); font-weight: 600; }
+.buttons { display: grid; gap: 8px; margin-top: 24px; }
+.buttons button { min-height: 54px; border-radius: 27px; }
+/* First submit button in the form, so the Enter key saves. */
+.default-submit { position: absolute; width: 1px; min-height: 1px; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+/* Save stays in reach while the rest of the form scrolls. */
+.dock { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom, 0px)); z-index: 1; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-inline: -20px; padding: 12px 20px calc(14px + env(safe-area-inset-bottom, 0px)); background: var(--bg); box-shadow: 0 -12px 14px -4px var(--bg); }

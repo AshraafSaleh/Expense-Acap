@@ -2,6 +2,7 @@
 import { byId, focusKey, h } from '../dom.js';
 import { UserError, messageFor } from '../errors.js';
 import { log } from '../log.js';
+import { makeDraggable } from '../motion/sheet-drag.js';
 
 function showError(form, error) {
   const box = form.querySelector('.error');
@@ -26,6 +27,7 @@ export function createSheet(name, { fill, submit }) {
   const dialog = byId(`${name}-sheet`);
   const form = dialog.querySelector('form');
   const close = () => dialog.close();
+  makeDraggable(dialog, dialog.querySelector('.sheet-head'));
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();

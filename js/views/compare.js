@@ -1,6 +1,6 @@
 import { EVERYTHING, allTags, compareMonths } from '../compare.js';
 import { formatDay, today } from '../dates.js';
-import { h } from '../dom.js';
+import { h, icon } from '../dom.js';
 import { formatNumber, formatRM } from '../money.js';
 import { block, meter } from './parts.js';
 
@@ -20,7 +20,7 @@ export function renderCompare({ months, allEntries, compareTagId, chooseCompareT
   const rows = compareMonths(months, allEntries, chosen.id, today());
   const most = Math.max(0, ...rows.map((row) => row.spent));
   return [
-    h('button', { type: 'button', class: 'back', onclick: () => go('home') }, '\u2039 Home'),
+    h('button', { type: 'button', class: 'back', onclick: () => go('home') }, icon('M15 5l-7 7 7 7'), 'Home'),
     h('div', { class: 'chips' }, ...tags.map((tag) => h('button', {
       type: 'button',
       'data-key': `compare-${tag.id}`,
@@ -36,6 +36,6 @@ export function renderCompare({ months, allEntries, compareTagId, chooseCompareT
         spent: row.spent,
         budget: most,
       })),
-      h('p', { class: 'hint' }, 'Money paid back to a category is already taken off.')),
+      h('p', { class: 'hint' }, 'Money people paid you back is already taken off.')),
   ];
 }

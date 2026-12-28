@@ -1,0 +1,61 @@
+/* The picture on top: a sky with the moon, and the sea with the three bubbles. js/scene/ moves it. */
+.hero {
+  --moon: min(64vw, 260px);
+  --sky-gap: 44px;
+  --sea-depth: 140px;
+  position: relative; background: var(--sky); color: #fff; overflow: clip;
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.hero :focus-visible { outline-color: #fff; }
+.month-bar { position: relative; z-index: 4; display: flex; align-items: center; justify-content: space-between; height: var(--bar-height); padding: 0 max(8px, calc(var(--gutter) - 12px)); }
+.month-bar p { font-weight: 600; }
+
+#moon { position: absolute; z-index: 1; top: calc(var(--bar-height) + 4px + env(safe-area-inset-top, 0px)); left: calc(50% - var(--moon) / 2); width: var(--moon); aspect-ratio: 1; }
+#moon svg { display: block; width: 100%; }
+.moon-dark { fill: var(--moon-dark); }
+.moon-bright { fill: var(--orange); }
+.moon-crater { fill: #f08a20; }
+#moon text { text-anchor: middle; font-family: var(--display); font-weight: 800; }
+#moon .moon-label { font: 600 14px var(--text); }
+.moon-on-dark { fill: #fff; }
+.moon-on-bright { fill: var(--navy); }
+
+#stage { position: relative; display: none; height: calc(4px + var(--moon) + var(--sky-gap) + var(--sea-depth)); }
+[data-screen="home"] #stage { display: block; }
+#stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#sea-front { z-index: 3; }
+#bubbles { position: absolute; inset: 0; z-index: 2; }
+
+.bubble {
+  --color: var(--need);
+  position: absolute; left: 0; top: 0; isolation: isolate; overflow: clip;
+  display: grid; align-content: center; justify-items: center;
+  width: var(--size); height: var(--size); min-height: 0; padding: 0; border: 0; border-radius: 50%;
+  background: #7fa9ab; color: var(--navy); line-height: 1.15; touch-action: none; cursor: grab;
+}
+.bubble.want { --color: var(--want); }
+.bubble.save { --color: var(--save); }
+.bubble i { position: absolute; inset: 0; z-index: -1; background: var(--color); transform: translateY(calc((1 - var(--left)) * 100%)); transition: transform .8s cubic-bezier(.16, 1, .3, 1); }
+.bubble.is-over { background: #ffc4bb; }
+.bubble span, .bubble small { font-size: 12.5px; font-weight: 500; }
+.bubble b { font: 800 clamp(17px, calc(var(--size) * .165), 23px)/1.2 var(--display); }
+.bubble.is-held { z-index: 1; cursor: grabbing; }
+
+/* Home: words on the seabed, then the sum on the navy band */
+.daily { padding: 4px var(--gutter) 20px; background: var(--sea); }
+.daily-amount { font: 800 clamp(30px, 9.4vw, 40px)/1.1 var(--display); letter-spacing: -.02em; }
+.daily p:last-child { margin-top: 4px; font-size: 15px; color: #d5e8ea; }
+.figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 8px max(8px, calc(var(--gutter) - 10px)); background: light-dark(#0d1b36, #0a1428); }
+.figures button { display: grid; justify-items: start; gap: 1px; padding: 8px 10px; border: 0; border-radius: 16px; }
+.figures span { font-size: 14px; font-weight: 400; color: #c3d8dd; }
+.figures b { font: 700 17px/1.2 var(--display); }
+
+/* Every other screen: a big name, with the moon in the corner */
+.shore { display: block; width: 100%; height: 22px; margin-bottom: -1px; fill: var(--bg); }
+[data-screen="home"] .shore { display: none; }
+body:not([data-screen="home"]) #moon { top: calc(var(--bar-height) + 2px + env(safe-area-inset-top, 0px)); left: auto; right: var(--gutter); width: 92px; }
+body:not([data-screen="home"]) #moon text { opacity: 0; }
+body:not([data-screen="home"]) #summary { min-height: 100px; padding: 6px calc(var(--gutter) + 104px) 12px var(--gutter); }
+.hero h1 { font: 800 clamp(32px, 11.4vw, 54px)/1 var(--display); letter-spacing: -.025em; }
+[data-screen="first"] .hero h1 { font-size: clamp(30px, 8.6vw, 42px); }
+.hero h1 + p { margin-top: 6px; font-weight: 500; }

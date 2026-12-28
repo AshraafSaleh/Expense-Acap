@@ -23,6 +23,8 @@ export function svg(tag, attributes = {}, ...children) {
   return element;
 }
 
+export const icon = (path) => svg('svg', { viewBox: '0 0 24 24', class: 'icon', 'aria-hidden': 'true' }, svg('path', { d: path }));
+
 /** Moves the focus to the element drawn with this data-key, if there is one. */
 export function focusKey(key) {
   document.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });

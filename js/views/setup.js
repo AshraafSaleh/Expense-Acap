@@ -13,7 +13,7 @@ const button = (label, onclick, className = null) => h('button', {
 function activityLog(copyText) {
   return h('details', {},
     h('summary', {}, 'Activity log'),
-    h('p', { class: 'hint' }, 'Errors and changes on this device. No names or amounts are kept here.'),
+    h('p', { class: 'hint' }, 'Errors and changes on this phone, without names or amounts.'),
     h('pre', { tabindex: '0' }, log.asText() || 'Nothing logged yet.'),
     button('Copy log', () => copyText(log.asText())));
 }
@@ -21,7 +21,7 @@ function activityLog(copyText) {
 function backupBlock({ isProtected, lastBackup, saveBackup, chooseBackup, exportAll }) {
   const status = lastBackup ? `Last saved ${formatDay(lastBackup)}` : 'Not saved yet';
   return block('Backup', status,
-    h('p', { class: 'hint' }, 'Your data is only on this phone. Clearing Chrome\u2019s data or losing the phone deletes it, so keep a backup in your Drive.'),
+    h('p', { class: 'hint' }, 'Your data is only on this phone. If you clear Chrome\u2019s data or lose the phone, it is gone, so keep a backup in your Drive.'),
     h('p', { class: 'hint' }, isProtected
       ? 'Chrome will not delete it to free up space.'
       : 'Chrome may delete it if your phone runs very low on space.'),
@@ -39,7 +39,7 @@ function lockBlock({ lockStatus, lockActions }) {
       h('div', { class: 'buttons' }, button('Turn on app lock', lockActions.turnOn, 'primary')));
   }
   return block('App lock', hasFingerprint ? 'Fingerprint and PIN' : 'PIN only',
-    h('p', { class: 'hint' }, 'It locks after a minute in the background. If you forget the PIN and the fingerprint fails, only a backup file brings your data back.'),
+    h('p', { class: 'hint' }, 'It locks after a minute in the background. If your fingerprint fails and you forget the PIN, you can only get your data back from a backup.'),
     h('div', { class: 'buttons' },
       !hasFingerprint && button('Add fingerprint', lockActions.addFingerprint, 'primary'),
       button('Change PIN', lockActions.changePin),

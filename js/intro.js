@@ -1,54 +1,49 @@
-/** The opening animation: the circle grows from nothing, then moves into its place on Home. */
+/** The opening: a moon grows from nothing, flies to its place, and the tide uncovers the app from below. */
 import { byId } from './dom.js';
+import { EASE_OUT, prefersStill } from './motion/motion.js';
 
-const MOVE = { duration: 650, easing: 'cubic-bezier(.5, 0, .15, 1)', fill: 'forwards' };
-const FADE = { duration: 220, easing: 'ease-out', fill: 'forwards' };
+const FLY = { duration: 780, easing: 'cubic-bezier(.6, 0, .1, 1)', fill: 'forwards' };
+const TIDE = { duration: 780, easing: 'cubic-bezier(.65, 0, .2, 1)', fill: 'forwards' };
+const FADE = { duration: 320, easing: EASE_OUT };
 
 const overlay = byId('intro');
-let hasStartedEnding = false;
+const seed = overlay.querySelector('.seed');
+const curtain = overlay.querySelector('.curtain');
+let ending = null;
 
 export function endIntro() {
   overlay.remove();
   document.body.classList.remove('is-opening');
 }
 
-/** Waits until the circle is fully drawn. The overlay's own animation is only its safety timeout. */
-function circleDrawn() {
-  const drawing = overlay.getAnimations({ subtree: true }).filter((animation) => animation.effect.target !== overlay);
-  return Promise.all(drawing.map((animation) => animation.finished));
-}
+const seedGrown = () => Promise.all(seed.getAnimations().map((animation) => animation.finished));
 
-/** Moves the circle onto the one on Home, while it takes on that one's real amounts. */
-async function moveOnto(target) {
-  const moving = overlay.querySelector('.circle');
-  const from = moving.getBoundingClientRect();
+function flyTo(target) {
+  const from = seed.getBoundingClientRect();
   const to = target.getBoundingClientRect();
   const x = to.left + to.width / 2 - (from.left + from.width / 2);
   const y = to.top + to.height / 2 - (from.top + from.height / 2);
-
-  const real = target.querySelector('svg').cloneNode(true);
-  real.classList.add('real');
-  moving.append(real);
-  real.animate({ opacity: [0, 1] }, MOVE);
-  overlay.animate({ backgroundColor: ['#157c7a', '#157c7a00'] }, MOVE);
-  await moving.animate({ transform: ['none', `translate(${x}px, ${y}px) scale(${to.width / from.width})`] }, MOVE).finished;
+  return seed.animate({ transform: ['none', `translate(${x}px, ${y}px) scale(${to.width / from.width})`] }, FLY).finished;
 }
 
-/** Call once the first screen is drawn. Without a circle on it, the overlay only fades. */
-export async function finishIntro() {
-  if (hasStartedEnding || !overlay.isConnected) return;
-  hasStartedEnding = true;
-  await circleDrawn();
-  const findTarget = () => document.querySelector('.overview .circle');
-  if (findTarget()) await moveOnto(findTarget());
-  else await overlay.animate({ opacity: [1, 0] }, FADE).finished;
+async function finish() {
+  if (!overlay.isConnected) return;
+  await seedGrown();
+  curtain.animate({ clipPath: ['inset(0 0 0% 0)', 'inset(0 0 100% 0)'] }, TIDE);
+  await flyTo(byId('moon'));
+  if (!overlay.isConnected) return; // A tap ended it early.
   endIntro();
-  findTarget()?.querySelector('h1').animate({ opacity: [0, 1] }, FADE);
+  byId('moon').querySelectorAll('text').forEach((text) => text.animate({ opacity: [0, 1] }, FADE));
+}
+
+/** Call once the first screen is drawn. Resolves when the app can be seen, however often it is called. */
+export function finishIntro() {
+  ending ??= finish();
+  return ending;
 }
 
 /** A shortcut that opens the add form should not wait for an animation. */
 export function startIntro() {
-  const prefersStill = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (prefersStill || location.hash.startsWith('#add')) endIntro();
+  if (prefersStill() || location.hash.startsWith('#add')) endIntro();
   else overlay.addEventListener('click', endIntro);
 }
