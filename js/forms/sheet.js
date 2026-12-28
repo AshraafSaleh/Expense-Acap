@@ -58,7 +58,7 @@ export function createSheet(name, { fill, submit }) {
 }
 
 /** Asks a question and resolves to the chosen option's value, or null if cancelled. */
-export function ask({ title, message, options }) {
+export function ask({ title, message, options, cancelLabel = 'Cancel' }) {
   const dialog = byId('confirm-sheet');
   byId('confirm-title').textContent = title;
   byId('confirm-message').textContent = message;
@@ -69,8 +69,8 @@ export function ask({ title, message, options }) {
       dialog.close();
     };
     byId('confirm-options').replaceChildren(
-      ...options.map((option) => h('button', { type: 'button', class: 'danger', onclick: choose(option.value) }, option.label)),
-      h('button', { type: 'button', class: 'quiet', onclick: choose(null) }, 'Cancel'),
+      ...options.map((option) => h('button', { type: 'button', class: option.style ?? 'danger', onclick: choose(option.value) }, option.label)),
+      h('button', { type: 'button', class: 'quiet', onclick: choose(null) }, cancelLabel),
     );
     dialog.addEventListener('close', () => resolve(answer), { once: true });
     dialog.showModal();

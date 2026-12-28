@@ -1,9 +1,9 @@
-import { deleteEntry, requireDateIn, requireName, saveEntry } from '../actions.js';
-import { KIND } from '../budget.js';
+import { deleteEntry, requireDateIn, requireName, saveEntry, setPaid } from '../actions.js';
+import { KIND, findSameBill } from '../budget.js';
 import { clampToMonth, today } from '../dates.js';
 import { byId, h, showToast } from '../dom.js';
 import { UserError, messageFor } from '../errors.js';
-import { parseAmount, toInputText } from '../money.js';
+import { formatRM, parseAmount, toInputText } from '../money.js';
 import { currentMonth, findEntry, findTag, isLatest, state } from '../state.js';
 import { ask, createSheet } from './sheet.js';
 
@@ -114,12 +114,25 @@ function readEntry() {
   };
 }
 
-function prepareNext(saved) {
+function prepareNext() {
   newEntryId = state.store.newId();
   form.elements.amount.value = '';
   form.elements.name.value = '';
   form.elements.amount.focus();
-  showToast(`Saved ${saved.name}.`);
+}
+
+/** Asks before a bill is counted twice. Resolves to "add", "paid" or null to go back to the form. */
+function askAboutSameBill(bill, entry) {
+  const canMarkPaid = entry.kind === KIND.ADDED && !bill.paid;
+  return ask({
+    title: `Is this your ${bill.name} bill?`,
+    message: `${bill.name} (${formatRM(bill.amount)}) is already under Fixed this month. Adding it again counts it twice.`,
+    options: [
+      ...(canMarkPaid ? [{ label: 'Yes, mark the bill as paid', value: 'paid', style: 'primary' }] : []),
+      { label: 'No, add this too', value: 'add', style: '' },
+    ],
+    cancelLabel: 'Go back',
+  });
 }
 
 function offerUndo(entry) {
@@ -151,10 +164,17 @@ async function removeEditing() {
 async function submit(_form, button) {
   if (button === 'delete') return removeEditing();
   const entry = readEntry();
-  await saveEntry(state.store, entry, isLatest() ? form.elements.repeats.checked : null);
-  if (button !== 'again') return false;
-  prepareNext(entry);
-  return true;
+  const sameBill = editing || entry.kind === KIND.INCOME ? null : findSameBill(entry.name, state.entries);
+  const choice = sameBill ? await askAboutSameBill(sameBill, entry) : 'add';
+  if (!choice) return true;
+
+  if (choice === 'paid') await setPaid(state.store, currentMonth(), sameBill, true);
+  else await saveEntry(state.store, entry, isLatest() ? form.elements.repeats.checked : null);
+  const isAddingMore = button === 'again';
+  if (isAddingMore) prepareNext();
+  if (choice === 'paid') showToast(`${sameBill.name} is marked as paid.`);
+  else if (isAddingMore) showToast(`Saved ${entry.name}.`);
+  return isAddingMore;
 }
 
 form.addEventListener('change', ({ target }) => {

@@ -2,8 +2,9 @@
 import { log } from './log.js';
 
 const DATABASE = 'duit-bulan';
-const SCHEMA_VERSION = 1;
-export const COLLECTIONS = Object.freeze(['months', 'bills', 'entries']);
+const SCHEMA_VERSION = 2;
+const SETTINGS = 'settings'; // For this phone only, so never in a backup.
+const COLLECTIONS = Object.freeze(['months', 'bills', 'entries']);
 
 const asPromise = (request) => new Promise((resolve, reject) => {
   request.onsuccess = () => resolve(request.result);
@@ -16,10 +17,14 @@ const whenDone = (transaction) => new Promise((resolve, reject) => {
   transaction.onabort = () => reject(transaction.error);
 });
 
-function createSchema(database) {
-  database.createObjectStore('months', { keyPath: 'id' });
-  database.createObjectStore('bills', { keyPath: 'id' });
-  database.createObjectStore('entries', { keyPath: 'id' }).createIndex('monthId', 'monthId');
+/** Each step runs once, on phones that last had an older version. Never change a step that is released. */
+function upgradeSchema(database, oldVersion) {
+  if (oldVersion < 1) {
+    database.createObjectStore('months', { keyPath: 'id' });
+    database.createObjectStore('bills', { keyPath: 'id' });
+    database.createObjectStore('entries', { keyPath: 'id' }).createIndex('monthId', 'monthId');
+  }
+  if (oldVersion < 2) database.createObjectStore(SETTINGS);
 }
 
 /** The two kinds of change that apply() takes. */
@@ -40,7 +45,7 @@ export class Store {
 
   static async connect() {
     const request = indexedDB.open(DATABASE, SCHEMA_VERSION);
-    request.onupgradeneeded = () => createSchema(request.result);
+    request.onupgradeneeded = ({ oldVersion }) => upgradeSchema(request.result, oldVersion);
     return new Store(await asPromise(request));
   }
 
@@ -89,6 +94,19 @@ export class Store {
         for (const record of data[collection]) stores(collection).put(record);
       }
     });
+  }
+
+  async readSetting(name) {
+    return (await asPromise(this.#database.transaction(SETTINGS).objectStore(SETTINGS).get(name))) ?? null;
+  }
+
+  saveSetting(name, value) {
+    return this.#write([SETTINGS], (stores) => stores(SETTINGS).put(value, name));
+  }
+
+  eraseEverything() {
+    const all = [...COLLECTIONS, SETTINGS];
+    return this.#write(all, (stores) => all.forEach((collection) => stores(collection).clear()));
   }
 
   #readAll(collection) {

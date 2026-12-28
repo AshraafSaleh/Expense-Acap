@@ -13,6 +13,7 @@
 <link rel="apple-touch-icon" href="icons/maskable-512.png">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/intro.css">
+<link rel="stylesheet" href="css/lock.css">
 </head>
 <body class="is-opening">
 
@@ -45,6 +46,7 @@
     </label>
     <div id="added-list"></div>
   </section>
+  <section id="view-compare" data-view="compare" hidden></section>
   <section id="view-setup" data-view="setup" hidden></section>
 </main>
 
@@ -144,6 +146,19 @@
   </form>
 </dialog>
 
+<dialog id="payday-sheet" aria-labelledby="payday-title">
+  <form novalidate>
+    <h2 id="payday-title">Next payday</h2>
+    <label for="payday-date">Date</label>
+    <input id="payday-date" name="date" type="date">
+    <p class="error" role="alert" hidden></p>
+    <div class="buttons">
+      <button type="submit" class="primary" value="save">Save</button>
+      <button type="button" class="quiet" data-close>Cancel</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="tag-sheet" aria-labelledby="tag-title">
   <form novalidate>
     <h2 id="tag-title">Category</h2>
@@ -164,6 +179,19 @@
       <button type="button" class="quiet" data-close>Cancel</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="lock" aria-label="App lock" closedby="none">
+  <div class="lock-pad">
+    <h2 id="lock-title" tabindex="-1">Duit bulan is locked</h2>
+    <p id="lock-dots" role="img"></p>
+    <p id="lock-message" role="status"></p>
+    <div id="lock-keys"></div>
+    <button type="button" id="lock-fingerprint">Use fingerprint</button>
+    <button type="button" id="lock-forgot">Forgot PIN</button>
+  </div>
+  <button type="button" id="lock-pin-instead">Use PIN</button>
+  <button type="button" id="lock-cancel">Cancel</button>
 </dialog>
 
 <dialog id="confirm-sheet" aria-labelledby="confirm-title">

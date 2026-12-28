@@ -83,6 +83,19 @@ export function summarize(month, entries) {
   };
 }
 
+/** What can be spent each day until payday. Simpanan is left out, because it is meant to be kept. */
+export function dailyAmount({ groups }, daysLeft) {
+  const spendable = groups.filter((group) => group.id !== 'save').reduce((sum, group) => sum + group.left, 0);
+  return Math.max(0, Math.floor(spendable / Math.max(1, daysLeft)));
+}
+
+const asWords = (text) => ` ${text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
+
+/** The fixed bill that a typed name seems to be about, as "AIA Insurance" is about "AIA". */
+export function findSameBill(name, entries) {
+  return ofKind(entries, KIND.FIXED).find((bill) => asWords(name).includes(asWords(bill.name))) ?? null;
+}
+
 /**
  * The circle, as shares of one turn. Each group's arc is as long as its budget,
  * and "lit" is how much of that arc is still left to spend.

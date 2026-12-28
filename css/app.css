@@ -115,6 +115,15 @@ ul { margin: 0; padding: 0; list-style: none; }
 .note { margin-bottom: 24px; color: var(--muted); font-size: 15px; }
 #money-in { scroll-margin-top: 12px; }
 
+.daily { margin-bottom: 24px; }
+.daily h2 { font-size: 30px; }
+.daily p { margin-top: 4px; color: var(--muted); font-size: 15px; }
+.back { margin: -8px 0 12px -12px; border: 0; color: var(--accent); }
+.lead { margin-bottom: 8px; }
+.chips + .block { margin-top: 28px; }
+.chips button { font-size: 15px; }
+.chips [aria-pressed="true"] { border-color: transparent; background: var(--accent); color: var(--on-accent); font-weight: 600; }
+
 /* Bottom navigation */
 nav {
   position: fixed; inset: auto 0 0; z-index: 2;

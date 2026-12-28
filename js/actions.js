@@ -58,6 +58,14 @@ function requireStartAfter(previous, start) {
   if (earliest && start < earliest) throw new UserError('The new month must start after the last one.', 'date');
 }
 
+/** What the last month passes on: money left is money in, and overspending comes off first like a bill. */
+function carriedEntry(start, carryOver) {
+  const fields = carryOver > 0
+    ? { kind: KIND.INCOME, name: 'Baki bulan lepas' }
+    : { kind: KIND.FIXED, name: 'Terlebih belanja bulan lepas' };
+  return newEntry(`${start}.carry`, start, start, { ...fields, amount: Math.abs(carryOver) });
+}
+
 /** Opens a month with its salary and every repeating bill, and closes the month before it. */
 export async function startMonth(store, { start, salary, carryOver, previous, bills }) {
   requireStartAfter(previous, start);
@@ -67,16 +75,13 @@ export async function startMonth(store, { start, salary, carryOver, previous, bi
       kind: KIND.FIXED, name: bill.name, amount: bill.amount, billId: bill.id, paid: false,
     })),
   ];
-  if (carryOver > 0) {
-    entries.push(newEntry(`${start}.carry`, start, start, {
-      kind: KIND.INCOME, name: 'Baki bulan lepas', amount: carryOver,
-    }));
-  }
+  if (carryOver !== 0) entries.push(carriedEntry(start, carryOver));
 
   const month = {
     id: start,
     start,
     end: null,
+    nextPayday: null,
     split: previous?.split ?? { ...DEFAULT_SPLIT },
     tags: previous?.tags ?? DEFAULT_TAGS.map((tag) => ({ ...tag })),
   };

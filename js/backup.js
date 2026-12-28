@@ -12,6 +12,7 @@ const KINDS = Object.values(KIND);
 
 const isText = (value) => typeof value === 'string' && value.length > 0 && value.length <= 200;
 const isOptionalText = (value) => value === null || isText(value);
+const isOptionalDay = (value) => value === undefined || value === null || isIsoDay(value);
 const isAmount = (value) => Number.isSafeInteger(value) && value >= 0;
 const isPercent = (value) => Number.isInteger(value) && value >= 0 && value <= 100;
 
@@ -20,6 +21,7 @@ const isTag = (tag) => isText(tag?.id) && isText(tag.name) && GROUP_IDS.includes
 
 const isValid = {
   months: (month) => isText(month?.id) && isIsoDay(month.start) && (month.end === null || isIsoDay(month.end))
+    && isOptionalDay(month.nextPayday)
     && GROUP_IDS.every((id) => isPercent(month.split?.[id])) && Array.isArray(month.tags)
     && month.tags.length > 0 && month.tags.every(isTag),
   bills: (bill) => isText(bill?.id) && isText(bill.name) && isAmount(bill.amount),
@@ -31,8 +33,8 @@ const isValid = {
 
 /** Copies only the known fields, so nothing else in a file reaches the database. */
 const pick = {
-  months: ({ id, start, end, split, tags }) => ({
-    id, start, end,
+  months: ({ id, start, end, nextPayday = null, split, tags }) => ({
+    id, start, end, nextPayday,
     split: { need: split.need, want: split.want, save: split.save },
     tags: tags.map(({ id: tagId, name, group, limit }) => ({ id: tagId, name, group, limit })),
   }),

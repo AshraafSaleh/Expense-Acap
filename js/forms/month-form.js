@@ -6,7 +6,7 @@ import { formatRM, parseAmount, toInputText } from '../money.js';
 import { latestMonth, state } from '../state.js';
 import { createSheet } from './sheet.js';
 
-let carryAmount = 0;
+let carryAmount = 0; // Below zero when the last month was overspent.
 
 function describeBills() {
   const count = state.bills.length;
@@ -20,8 +20,11 @@ async function loadPreviousMonth() {
   if (!previous) return;
   const entries = await state.store.listEntries(previous.id);
   carryAmount = summarize(previous, entries).left;
-  byId('month-carry-label').textContent = `Bring in ${formatRM(carryAmount)} left from last month`;
-  byId('month-carry-row').hidden = carryAmount <= 0;
+  byId('month-carry-label').textContent = carryAmount < 0
+    ? `Take off ${formatRM(-carryAmount)} overspent last month`
+    : `Bring in ${formatRM(carryAmount)} left from last month`;
+  byId('month-carry').checked = carryAmount < 0;
+  byId('month-carry-row').hidden = carryAmount === 0;
   const salary = entries.find((entry) => entry.kind === KIND.INCOME && entry.id.endsWith('.salary'));
   if (salary && !byId('month-salary').value) byId('month-salary').value = toInputText(salary.amount);
 }

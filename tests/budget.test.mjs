@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { DEFAULT_SPLIT, DEFAULT_TAGS, circleArcs, summarize } from '../js/budget.js';
-import { addDays, clampToMonth, isIsoDay } from '../js/dates.js';
+import { DEFAULT_SPLIT, DEFAULT_TAGS, circleArcs, dailyAmount, findSameBill, summarize } from '../js/budget.js';
+import { EVERYTHING, allTags, compareMonths } from '../js/compare.js';
+import { addDays, addMonth, clampToMonth, isIsoDay, paydayOf } from '../js/dates.js';
 import { toCsv } from '../js/export.js';
 import { parseAmount } from '../js/money.js';
 
@@ -45,6 +46,38 @@ test('money paid back lowers its category and gives the limit back', () => {
   const repayment = entry({ kind: 'income', amount: 45_000, group: 'need', tagId: 'food' });
   const after = food([...entries, repayment]);
   assert.deepEqual([after.spent, after.paidBack, after.left], [45_000, 45_000, 5_000]);
+});
+
+test('the daily amount leaves Simpanan out and never goes below zero', () => {
+  const groups = (need, want) => ({ groups: [{ id: 'need', left: need }, { id: 'want', left: want }, { id: 'save', left: 99_999 }] });
+  assert.equal(dailyAmount(groups(10_000, 5_000), 7), 2_142);
+  assert.equal(dailyAmount(groups(-20_000, 5_000), 7), 0);
+});
+
+test('a name that contains a fixed bill is recognised, by whole words only', () => {
+  const bills = [entry({ kind: 'fixed', amount: 1, name: 'AIA' })];
+  for (const name of ['AIA', 'aia insurance', 'Bayar AIA!']) assert.equal(findSameBill(name, bills), bills[0], name);
+  for (const name of ['Malaiair', 'Lunch', '!!']) assert.equal(findSameBill(name, bills), null, name);
+});
+
+test('months are compared newest first, per day, less money paid back', () => {
+  const older = { ...month, id: '2029-12-05', start: '2029-12-05', end: '2030-01-04', tags: [{ ...DEFAULT_TAGS[0], name: 'Old name' }] };
+  const items = [
+    ...entries,
+    entry({ kind: 'income', amount: 30_000, group: 'need', tagId: 'food' }),
+    entry({ kind: 'added', amount: 31_000, group: 'need', tagId: 'food', monthId: older.id }),
+  ];
+  const [now, before] = compareMonths([older, month], items, 'food', '2030-01-14');
+  assert.deepEqual([now.days, now.spent, now.perDay], [10, 60_000, 6_000]);
+  assert.deepEqual([before.days, before.spent, before.perDay], [31, 31_000, 1_000]);
+  assert.equal(compareMonths([older, month], items, EVERYTHING, '2030-01-14')[0].spent, 70_001);
+  assert.equal(allTags([older, month])[0].name, 'Makanan');
+});
+
+test('payday is a month later unless it was chosen', () => {
+  assert.equal(addMonth('2030-01-31'), '2030-02-28');
+  assert.equal(addMonth('2029-12-25'), '2030-01-25');
+  assert.equal(paydayOf({ ...month, nextPayday: '2030-02-01' }), '2030-02-01');
 });
 
 test('the circle closes, and an overspent group has nothing lit', () => {

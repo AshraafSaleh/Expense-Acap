@@ -1,10 +1,9 @@
-import { KIND, circleArcs, groupName } from '../budget.js';
-import { daysBetween, formatDay, today } from '../dates.js';
+import { KIND, circleArcs, dailyAmount, groupName } from '../budget.js';
+import { daysBetween, formatDay, paydayOf, today } from '../dates.js';
 import { h, svg } from '../dom.js';
 import { formatNumber, formatRM } from '../money.js';
 import { block, meter, row } from './parts.js';
 
-const USUAL_MONTH_DAYS = 27;
 const BACKUP_DUE_DAYS = 14;
 
 const RADIUS = 44;
@@ -61,8 +60,23 @@ const callout = (text, label, onclick) => h('div', { class: 'callout' },
 
 function newMonthPrompt(month, startMonth) {
   if (month.end) return callout('This month has ended. Start a new one to add today\u2019s spending.', 'Start a new month', startMonth);
-  const isDue = daysBetween(month.start, today()) > USUAL_MONTH_DAYS;
-  return isDue && callout('Has your salary arrived? Start a new month.', 'Start a new month', startMonth);
+  return today() >= paydayOf(month) && callout('Has your salary arrived? Start a new month.', 'Start a new month', startMonth);
+}
+
+/** Today counts as a full day, and payday itself belongs to the next month. */
+function dailyCard(month, summary) {
+  const payday = paydayOf(month);
+  const daysLeft = daysBetween(today(), payday);
+  if (month.end || daysLeft <= 0) return null;
+  const amount = dailyAmount(summary, daysLeft);
+  const period = `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} until payday on ${formatDay(payday)}`;
+  return h('div', { class: 'daily' },
+    h('h2', {}, amount > 0 ? `${formatRM(amount)} a day` : 'Nothing left to spend'),
+    h('p', {}, amount > 0 ? `Safe to spend for ${period}. Simpanan is not counted.` : `${period}. Only Simpanan is left, if anything.`));
+}
+
+function lockPrompt({ lockStatus, lockActions }) {
+  return !lockStatus.isOn && callout('Lock the app so only you can open it, with your fingerprint or a PIN.', 'Turn on app lock', lockActions.turnOn);
 }
 
 function backupPrompt(lastBackup, saveBackup) {
@@ -94,18 +108,21 @@ const tagMeter = (tag, widestSpent) => meter({
 });
 
 export function renderHome(context) {
-  const { month, entries, summary, isLatest, openEntry, startMonth, saveBackup, lastBackup, install, canInstall } = context;
+  const { month, entries, summary, isLatest, openEntry, startMonth, saveBackup, lastBackup, install, canInstall, go } = context;
   const income = entries.filter((entry) => entry.kind === KIND.INCOME).sort((a, b) => a.date.localeCompare(b.date));
   const widestSpent = Math.max(0, ...summary.tags.map((tag) => tag.spent));
   const unpaid = summary.unpaid > 0 && `${formatRM(summary.unpaid)} of fixed bills is set aside but not paid yet.`;
   const prompt = (canInstall && callout('Put this on your Home screen so it opens like an app.', 'Install app', install))
     || (isLatest && newMonthPrompt(month, startMonth))
+    || lockPrompt(context)
     || backupPrompt(lastBackup, saveBackup);
   return [
+    dailyCard(month, summary),
     prompt,
     unpaid && h('p', { class: 'note' }, unpaid),
     block('Where added money went', null,
-      ...(summary.tags.length ? summary.tags.map((tag) => tagMeter(tag, widestSpent)) : [h('p', { class: 'empty' }, 'Nothing added yet.')])),
+      ...(summary.tags.length ? summary.tags.map((tag) => tagMeter(tag, widestSpent)) : [h('p', { class: 'empty' }, 'Nothing added yet.')]),
+      h('button', { type: 'button', 'data-key': 'compare', onclick: () => go('compare') }, 'Compare months')),
     h('div', { id: 'money-in' }, block('Money in', formatRM(summary.income),
       h('ul', {}, ...income.map((entry) => row({
         key: entry.id,

@@ -10,6 +10,13 @@ Fixed bills come off the month's money first. What is left is split between Kepe
 - Clearing the browser's site data deletes it. Use **Setup > Save a backup** and keep the file somewhere else.
 - **This repository must never hold a backup file.** `.gitignore` blocks them.
 
+## The app lock
+
+- The fingerprint comes first and a 6-digit PIN is the backup. Android checks the finger, and may also accept the phone's own screen lock.
+- Only a salted hash of the PIN is saved. Five wrong PINs start a wait that doubles each time.
+- It stops someone who picks up the unlocked phone. It does not encrypt the data, so it is no protection from someone with developer access to the phone.
+- The lock belongs to one phone and is never part of a backup. Backup files are not protected by it.
+
 ## Put it online with GitHub Pages
 
 1. Make the repository public (free accounts need this for Pages).
@@ -34,6 +41,9 @@ Phones get a new version only when `sw.js` changes, so always build before you c
 | `js/budget.js`, `js/money.js`, `js/dates.js` | Rules and sums. No page or storage access |
 | `js/store.js` | The only file that touches the database |
 | `js/actions.js` | Changes that touch several records, each in one transaction |
+| `js/lock.js`, `js/fingerprint.js` | PIN rules, and the phone's fingerprint reader |
+| `js/app-lock.js`, `js/lock-screen.js` | When the app locks, and the screen that opens it |
+| `js/compare.js` | Spending month by month |
 | `js/backup.js` | Writes backup files, and checks one before it replaces anything |
 | `js/device.js` | Installing, files, updates and storage protection |
 | `js/views/`, `js/forms/` | Screens and pop-up forms |
@@ -41,6 +51,8 @@ Phones get a new version only when `sw.js` changes, so always build before you c
 | `js/app.js` | Connects all of the above |
 | `scripts/` | Builds `sw.js` from `sw.template.js`, and draws the icons |
 
-Amounts are whole sen, never decimals. Typed text is added to the page as text, never as HTML, and the page's security policy allows only its own files.
+Amounts are whole sen, never decimals. To change the database, add a step to `upgradeSchema` in `js/store.js` and raise `SCHEMA_VERSION`. Never edit a released step.
+
+Typed text is added to the page as text, never as HTML, and the page's security policy allows only its own files.
 
 The fonts in `fonts/` are under the SIL Open Font License.

@@ -1,5 +1,6 @@
 import { requireName } from '../actions.js';
 import { GROUPS } from '../budget.js';
+import { isIsoDay, paydayOf } from '../dates.js';
 import { byId } from '../dom.js';
 import { UserError } from '../errors.js';
 import { parseAmount, toInputText } from '../money.js';
@@ -24,6 +25,18 @@ export const openSplitForm = createSheet('split', {
     const total = Object.values(split).reduce((sum, percent) => sum + percent, 0);
     if (total !== 100) throw new UserError(`These add up to ${total}%, not 100%.`, 'need');
     await saveMonth({ split });
+  },
+});
+
+export const openPaydayForm = createSheet('payday', {
+  fill() {
+    byId('payday-date').value = paydayOf(currentMonth());
+  },
+  async submit(form) {
+    const nextPayday = form.elements.date.value;
+    if (!isIsoDay(nextPayday)) throw new UserError('Choose a date.', 'date');
+    if (nextPayday <= currentMonth().start) throw new UserError('Choose a date after this month started.', 'date');
+    await saveMonth({ nextPayday });
   },
 });
 

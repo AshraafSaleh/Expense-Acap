@@ -1,5 +1,5 @@
 import { groupName, GROUPS } from '../budget.js';
-import { formatDay } from '../dates.js';
+import { formatDay, paydayOf } from '../dates.js';
 import { h } from '../dom.js';
 import { log } from '../log.js';
 import { formatNumber } from '../money.js';
@@ -30,14 +30,31 @@ function backupBlock({ isProtected, lastBackup, saveBackup, chooseBackup, export
       button('Download for Excel (.csv)', exportAll)));
 }
 
+function lockBlock({ lockStatus, lockActions }) {
+  const { isOn, hasFingerprint } = lockStatus;
+  if (!isOn) {
+    return block('App lock', 'Off',
+      h('p', { class: 'hint' }, 'Open the app with your fingerprint, or a PIN if that fails. It locks after a minute in the background.'),
+      h('div', { class: 'buttons' }, button('Turn on app lock', lockActions.turnOn, 'primary')));
+  }
+  return block('App lock', hasFingerprint ? 'Fingerprint and PIN' : 'PIN only',
+    h('p', { class: 'hint' }, 'It locks after a minute in the background. If you forget the PIN and the fingerprint fails, only a backup file brings your data back.'),
+    h('div', { class: 'buttons' },
+      !hasFingerprint && button('Add fingerprint', lockActions.addFingerprint, 'primary'),
+      button('Change PIN', lockActions.changePin),
+      button('Turn off app lock', lockActions.turnOff, 'danger')));
+}
+
 export function renderSetup(context) {
-  const { month, bills, openSplit, openTag, startMonth, removeMonth, copyText } = context;
+  const { month, bills, isLatest, openSplit, openTag, openPayday, startMonth, removeMonth, copyText } = context;
   const split = GROUPS.map((group) => `${group.name} ${month.split[group.id]}%`).join(', ');
   return [
     block('Budget month', null,
+      isLatest && h('ul', {}, row({ key: 'payday', title: 'Next payday', amount: formatDay(paydayOf(month)), onOpen: () => openPayday() })),
       h('div', { class: 'buttons' },
         button('Start a new month', startMonth),
         button('Delete this month', removeMonth, 'danger'))),
+    lockBlock(context),
     backupBlock(context),
     block('Split after fixed bills', null,
       h('ul', {}, row({ key: 'split', title: split, amount: 'Edit', onOpen: () => openSplit() }))),

@@ -8,6 +8,8 @@ export const state = {
   entriesReady: false,
   monthId: null,
   view: 'home',
+  allEntries: [], // Every month's items, filled only while months are compared.
+  compareTagId: null,
   isProtected: false, // Whether the browser promised not to clear the data by itself.
 };
 

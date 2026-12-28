@@ -1,5 +1,6 @@
 /** Connects the saved data to the views and the forms. */
 import { deleteMonth, setPaid } from './actions.js';
+import { AppLock } from './app-lock.js';
 import { MAX_BACKUP_BYTES, readBackup, toBackup } from './backup.js';
 import { summarize } from './budget.js';
 import { formatMonth, today } from './dates.js';
@@ -11,12 +12,13 @@ import { UserError, messageFor } from './errors.js';
 import { toCsv } from './export.js';
 import { openEntryForm } from './forms/entry-form.js';
 import { createMonthForm } from './forms/month-form.js';
-import { openSplitForm, openTagForm } from './forms/setup-forms.js';
+import { openPaydayForm, openSplitForm, openTagForm } from './forms/setup-forms.js';
 import { ask } from './forms/sheet.js';
 import { endIntro, finishIntro, startIntro } from './intro.js';
 import { log, trackUncaughtErrors } from './log.js';
 import { currentMonth, isLatest, latestMonth, neighbourMonth, state } from './state.js';
 import { Store } from './store.js';
+import { renderCompare } from './views/compare.js';
 import { renderHeader, renderHome } from './views/home.js';
 import { renderAdded, renderFixed } from './views/lists.js';
 import { renderSetup } from './views/setup.js';
@@ -25,6 +27,8 @@ const ADD_LINK = /^#add(?:-([\w-]+))?$/; // "#add" or "#add-food", used by the H
 
 let stopWatchingEntries = null;
 let watchedMonthId = null;
+let stopWatchingAll = null;
+let appLock = null;
 
 function showNotice(text) {
   byId('notice').textContent = text;
@@ -47,8 +51,19 @@ function reportReadFailure() {
   showNotice('Your saved data could not be opened. Close the app and open it again.');
 }
 
+/** Comparing needs every month's items, so they are read only while that view is open. */
+function watchAllEntries(isNeeded) {
+  if (isNeeded === Boolean(stopWatchingAll)) return;
+  stopWatchingAll?.();
+  stopWatchingAll = isNeeded ? state.store.watchEntries(null, (entries) => {
+    state.allEntries = entries;
+    render();
+  }, reportReadFailure) : null;
+}
+
 function go(view) {
   state.view = view;
+  watchAllEntries(view === 'compare');
   render();
   scrollTo(0, 0);
 }
@@ -134,6 +149,18 @@ async function removeMonth() {
 
 const togglePaid = (entry, paid) => attempt('paid_failed', () => setPaid(state.store, currentMonth(), entry, paid));
 
+function chooseCompareTag(tagId) {
+  state.compareTagId = tagId;
+  render();
+}
+
+const lockActions = {
+  turnOn: () => attempt('lock_failed', () => appLock.turnOn()),
+  turnOff: () => attempt('lock_failed', () => appLock.turnOff()),
+  changePin: () => attempt('lock_failed', () => appLock.changePin()),
+  addFingerprint: () => attempt('lock_failed', () => appLock.addFingerprint()),
+};
+
 const installApp = () => attempt('install_failed', async () => {
   await install();
   render();
@@ -165,6 +192,14 @@ function renderViews(month) {
     openEntry: openEntryForm,
     openSplit: openSplitForm,
     openTag: openTagForm,
+    openPayday: openPaydayForm,
+    months: state.months,
+    allEntries: state.allEntries,
+    compareTagId: state.compareTagId,
+    lockStatus: appLock.status,
+    lockActions,
+    chooseCompareTag,
+    go,
     startMonth: () => openMonthForm(),
     install: installApp,
     togglePaid, exportAll, saveBackup, chooseBackup, removeMonth, copyText,
@@ -175,16 +210,18 @@ function renderViews(month) {
   byId('view-fixed').replaceChildren(...renderFixed(context));
   byId('added-list').replaceChildren(...renderAdded(context));
   byId('view-setup').replaceChildren(...renderSetup(context));
+  if (state.view === 'compare') byId('view-compare').replaceChildren(...renderCompare(context));
 }
 
 function render() {
   if (!state.monthsReady) return;
   const month = currentMonth();
   const view = month ? state.view : 'home';
+  const tab = view === 'compare' ? 'home' : view;
   document.querySelectorAll('[data-view]').forEach((section) => { section.hidden = section.dataset.view !== view; });
   document.querySelectorAll('[data-go]').forEach((button) => {
     button.disabled = !month;
-    if (button.dataset.go === view) button.setAttribute('aria-current', 'page');
+    if (button.dataset.go === tab) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
   });
   byId('add').disabled = !state.entriesReady;
@@ -231,6 +268,11 @@ async function start() {
   startOfflineSupport((apply) => showStickyToast('A new version is ready.', { label: 'Update', run: apply }));
 
   state.store = await Store.connect();
+  appLock = new AppLock(state.store, () => {
+    render();
+    followAddLink();
+  });
+  await appLock.unlock(); // Nothing is read or drawn before this.
   state.store.watchBills((bills) => {
     state.bills = bills;
     render();
