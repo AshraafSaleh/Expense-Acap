@@ -135,7 +135,7 @@ export class Scene {
     this.#bubbles.forEach((bubble, i) => {
       const x = (size.width * (i + 0.5)) / this.#bubbles.length;
       const body = this.#world.add({ id: bubble.id, radius: 1, lift: 1, x });
-      if (!prefersStill()) bubble.makeThrowable(body, () => this.#play());
+      if (!prefersStill()) bubble.makeThrowable(body, this.#world);
     });
     if (this.#isStarted) this.#surface();
   }

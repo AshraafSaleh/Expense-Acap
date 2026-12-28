@@ -43,6 +43,25 @@ test('thrown bubbles stay on the screen, come to rest and do not overlap', () =>
   assert.ok(world.bodies.every(({ vx, vy }) => Math.hypot(vx, vy) < 20));
 });
 
+test('a dragged bubble follows the finger and pushes the others aside smoothly', () => {
+  const world = worldWith([full, full, full]);
+  world.settle();
+  const [held, next] = world.bodies;
+  const from = { x: held.x, y: held.y };
+  let speedBefore = 0;
+  let xBefore = next.x;
+  for (let frame = 1; frame <= 60; frame += 1) {
+    const place = { x: from.x + frame * 2, y: from.y };
+    world.hold(held, place);
+    world.advance(1 / 60);
+    assert.ok(Math.abs(held.x - place.x) < 2.1, `behind the finger by ${place.x - held.x}`);
+    assert.ok(Math.hypot(held.x - next.x, held.y - next.y) > held.radius + next.radius - 2, 'no visible overlap');
+    const speed = next.x - xBefore;
+    assert.ok(Math.abs(speed - speedBefore) < 3, `a jump of ${speed - speedBefore} at frame ${frame}`);
+    [speedBefore, xBefore] = [speed, next.x];
+  }
+});
+
 test('a small tilt carries a bubble across the screen within a second, and a level hand moves nothing', () => {
   const across = (angle) => {
     const world = worldWith([full, full, full]);
@@ -61,7 +80,7 @@ test('a small tilt carries a bubble across the screen within a second, and a lev
 
 test('moving the phone leaves the bubbles behind, but not one that is held', () => {
   const world = worldWith([full, full, full]);
-  world.bodies[1].isHeld = true;
+  world.hold(world.bodies[1], { x: 195, y: SIZE.surface });
   world.jolt(0.5, 0);
   assert.ok(world.bodies[0].vx < -200);
   assert.equal(world.bodies[1].vx, 0);

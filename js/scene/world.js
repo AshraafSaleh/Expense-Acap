@@ -11,6 +11,9 @@ const WATER_DRAG = 3.4;
 const SIDEWAYS_DRAG = 1.4; // Bubbles glide along the surface more easily than they bob.
 const AIR_DRAG = 0.25;
 const BOUNCE = 0.45;
+const GENTLE = 90; // Pixels per second. Slower contacts do not bounce, so bubbles can lean on each other calmly.
+const CONTACT_ROUNDS = 4; // Pushing one bubble away can press it against the next, so contacts are solved together.
+const SLIP_SPEED = 360; // Pixels per second, for a bubble squeezed against the edge.
 const MAX_SPEED = 2400;
 const GROWTH = 5; // Per second: how fast a bubble reaches its size.
 const WAKE = 5; // How hard a moving bubble drags the surface.
@@ -59,9 +62,19 @@ export class World {
   }
 
   add({ id, radius, lift, x }) {
-    const body = { id, x, y: this.water.surface, vx: 0, vy: 0, radius, targetRadius: radius, lift, isHeld: false };
+    const body = { id, x, y: this.water.surface, vx: 0, vy: 0, radius, targetRadius: radius, lift, isHeld: false, heldAt: null };
     this.bodies.push(body);
     return body;
+  }
+
+  /** A finger takes the bubble to this place. Until release it follows the finger and pushes the others aside. */
+  hold(body, place) {
+    Object.assign(body, { isHeld: true, heldAt: place });
+  }
+
+  /** The bubble leaves the finger at the finger's speed. */
+  release(body, { vx, vy }) {
+    Object.assign(body, { isHeld: false, heldAt: null, vx, vy });
   }
 
   /** angle is how far the phone leans to the right, in radians. */
@@ -97,7 +110,10 @@ export class World {
 
   advance(seconds) {
     this.#spare += Math.min(seconds, MAX_CATCH_UP);
-    for (; this.#spare >= STEP; this.#spare -= STEP) this.#step();
+    for (; this.#spare >= STEP; this.#spare -= STEP) {
+      for (const body of this.bodies) if (body.isHeld) followFinger(body, Math.floor(this.#spare / STEP));
+      this.#step();
+    }
   }
 
   /** Runs ahead until everything is still, for a screen without motion. */
@@ -109,9 +125,32 @@ export class World {
   #step() {
     this.water.step(STEP);
     for (const body of this.bodies) this.#moveBody(body);
+    for (let round = 0; round < CONTACT_ROUNDS; round += 1) this.#solveContacts();
+    this.#moveDrops();
+  }
+
+  #solveContacts() {
     this.bodies.forEach((body, i) => this.bodies.slice(i + 1).forEach((other) => collide(body, other)));
     for (const body of this.bodies) this.#keepInside(body);
-    this.#moveDrops();
+    const held = this.bodies.find((body) => body.isHeld);
+    if (held) for (const body of this.bodies) if (body !== held && this.#isSqueezed(body, held)) this.#slipOut(body, held);
+  }
+
+  #isSqueezed(body, held) {
+    const isAtEdge = body.x <= body.radius + 1 || body.x >= this.width - body.radius - 1;
+    return isAtEdge && Math.hypot(body.x - held.x, body.y - held.y) < body.radius + held.radius;
+  }
+
+  /** The bubble slides out over the held one, or under it if it is already low. Until it is out, the held one waits. */
+  #slipOut(body, held) {
+    const reach = body.radius + held.radius;
+    const isLow = body.y - held.y > reach * 0.35;
+    body.vy = isLow ? Math.max(body.vy, SLIP_SPEED) : Math.min(body.vy, -SLIP_SPEED);
+    const dx = held.x - body.x;
+    const dy = held.y - body.y;
+    const distance = Math.hypot(dx, dy) || 1;
+    held.x += (dx / distance) * (reach - distance);
+    held.y += (dy / distance) * (reach - distance);
   }
 
   #moveBody(body) {
@@ -137,16 +176,17 @@ export class World {
     const { radius } = body;
     if (!body.isHeld) this.#bounceOffMoon(body);
     if (body.x < radius || body.x > this.width - radius) {
+      const isLeaving = (body.x < radius) === (body.vx > 0);
       body.x = clamp(body.x, radius, this.width - radius);
-      body.vx *= -BOUNCE;
+      if (!isLeaving) body.vx *= -bounceAt(body.vx);
     }
     if (body.y < radius) {
       body.y = radius;
-      if (body.vy < 0) body.vy *= -BOUNCE;
+      if (body.vy < 0) body.vy *= -bounceAt(body.vy);
     }
     if (body.y > this.height - radius) {
       body.y = this.height - radius;
-      if (body.vy > 0) body.vy *= -BOUNCE * 0.5;
+      if (body.vy > 0) body.vy *= -bounceAt(body.vy) * 0.5;
     }
   }
 
@@ -177,7 +217,16 @@ export class World {
   }
 }
 
-/** Pushes two overlapping bubbles apart. A held one does not give way. */
+const bounceAt = (speed) => (Math.abs(speed) < GENTLE ? 0 : BOUNCE);
+
+/** Spreads the way to the finger over the steps left in this frame, so the others are pushed, not hit. */
+function followFinger(body, stepsLeft) {
+  const dx = (body.heldAt.x - body.x) / stepsLeft;
+  const dy = (body.heldAt.y - body.y) / stepsLeft;
+  Object.assign(body, { x: body.x + dx, y: body.y + dy, vx: dx / STEP, vy: dy / STEP });
+}
+
+/** Pushes two overlapping bubbles apart. A held one does not give way, and does not bounce the other off. */
 function collide(a, b) {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
@@ -195,7 +244,8 @@ function collide(a, b) {
   b.y += (ny * overlap * giveB) / give;
   const speed = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
   if (speed >= 0) return;
-  const push = (-(1 + BOUNCE) * speed) / give;
+  const bounce = a.isHeld || b.isHeld ? 0 : bounceAt(speed);
+  const push = (-(1 + bounce) * speed) / give;
   a.vx -= push * nx * giveA;
   a.vy -= push * ny * giveA;
   b.vx += push * nx * giveB;

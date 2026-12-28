@@ -40,7 +40,7 @@ export class Bubble {
   }
 
   /** While a finger holds the bubble it follows the finger exactly. Letting go throws it. */
-  makeThrowable(body, onGrab) {
+  makeThrowable(body, world) {
     let start = null;
     let speed = null;
     const { element } = this;
@@ -57,17 +57,15 @@ export class Bubble {
       speed.add(event);
       const distance = Math.hypot(event.clientX - start.clientX, event.clientY - start.clientY);
       if (!body.isHeld && distance < TAP_DISTANCE) return;
-      body.isHeld = true;
       element.classList.add('is-held');
-      Object.assign(body, { x: event.clientX - start.x, y: event.clientY - start.y, vx: 0, vy: 0 });
-      onGrab();
+      world.hold(body, { x: event.clientX - start.x, y: event.clientY - start.y });
     });
     const release = (event) => {
       if (!start) return;
       start = null;
       if (!body.isHeld) return;
       const { x, y } = event.type === 'pointerup' ? speed.read(event.timeStamp) : { x: 0, y: 0 };
-      Object.assign(body, { isHeld: false, vx: x * 1000, vy: y * 1000 });
+      world.release(body, { vx: x * 1000, vy: y * 1000 });
       element.classList.remove('is-held');
       window.addEventListener('click', ignoreClick, { capture: true });
       setTimeout(() => window.removeEventListener('click', ignoreClick, { capture: true }));
